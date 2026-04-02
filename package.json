@@ -1,0 +1,30 @@
+{
+  "name": "parking-software",
+  "private": true,
+  "engines": {
+    "node": ">=20.19.0",
+    "npm": ">=10"
+  },
+  "packageManager": "npm@10",
+  "workspaces": [
+    "backend",
+    "frontend"
+  ],
+  "scripts": {
+    "predev": "node scripts/check-node-version.mjs",
+    "prebuild": "node scripts/check-node-version.mjs",
+    "dev": "concurrently -n backend,frontend -c blue,green \"npm -w parking-backend run dev\" \"npm -w vite_react_shadcn_ts run dev\"",
+    "dev:backend": "npm -w parking-backend run dev",
+    "dev:frontend": "npm -w vite_react_shadcn_ts run dev",
+    "build": "npm -w parking-backend run build && npm -w vite_react_shadcn_ts run build",
+    "start": "npm -w parking-backend run start",
+    "typecheck": "npm -w parking-backend run typecheck",
+    "lint": "npm -w vite_react_shadcn_ts run lint"
+  },
+  "devDependencies": {
+    "concurrently": "^9.2.1"
+  },
+  "dependencies": {
+    "20": "^3.1.9"
+  }
+}

@@ -1,0 +1,153 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+/// User roles
+enum role {
+  SUPER_ADMIN
+  ADMIN
+  FRONT_DESK
+}
+
+/// Tenant types
+enum tenant_type {
+  HOTEL
+  PARKING_LOT
+  SHOPPING_MALL
+}
+
+/// Parking spot status
+enum parking_spot_status {
+  AVAILABLE
+  OCCUPIED
+  RESERVED
+  OUT_OF_SERVICE
+}
+
+/// Layout types for parking configurations
+enum layout_type {
+  GRID
+  U_SHAPE
+  CUSTOM
+}
+
+/// Billing modes for parking reservations
+enum billing_mode {
+  DAILY
+  HOURLY
+}
+
+model tenant {
+  id              String                @id @default(uuid())
+  registration_code            String                @unique
+  name            String
+  address         String?
+  type            tenant_type
+  created_at      DateTime              @default(now())
+
+  users           user[]
+  parking_spots   parking_spot[]
+  parking_layouts parking_layout[]
+  guest_records   guest_parking_record[]
+  system_settings system_settings?
+}
+
+model user {
+  id            String    @id @default(uuid())
+  name          String?
+  username      String    @unique
+  password_hash String
+  role          role
+  is_active     Boolean   @default(true)
+
+  tenant_id     String
+  tenant        tenant    @relation(fields: [tenant_id], references: [id])
+
+  created_at    DateTime  @default(now())
+  updated_at    DateTime  @default(now()) @updatedAt
+}
+
+model parking_spot {
+  id            String              @id @default(uuid())
+  spot_number   Int
+  status        parking_spot_status @default(AVAILABLE)
+
+  tenant_id     String
+  tenant        tenant              @relation(fields: [tenant_id], references: [id])
+
+  layout_id     String?
+  layout        parking_layout?     @relation(fields: [layout_id], references: [id], onDelete: Cascade)
+
+  guest_records guest_parking_record[]
+
+  @@unique([spot_number, tenant_id])
+}
+
+model guest_parking_record {
+  id                     String        @id @default(uuid())
+  guest_first_name       String
+  guest_last_name        String
+  guest_mobile_number    String
+  reservation_number     String?
+  room_number            String?
+  vehicle_make           String?
+  vehicle_model          String?
+  vehicle_color          String?
+  license_plate          String?
+  start_datetime         DateTime
+  end_datetime           DateTime
+  rate                   Decimal       @default(20.00)
+  total_amount           Decimal?
+  checked_out            Boolean       @default(false)
+  qr_code                String?
+  billing_mode           billing_mode  @default(DAILY)
+  actual_checkout_datetime DateTime?
+  hourly_rate            Decimal?
+  checked_out_spot_no    Int?
+
+  spot_id                String?
+  parking_spot           parking_spot? @relation(fields: [spot_id], references: [id], onDelete: SetNull)
+
+  tenant_id              String
+  tenant                 tenant         @relation(fields: [tenant_id], references: [id])
+
+  created_at             DateTime       @default(now())
+}
+
+model parking_layout {
+  id            String        @id @default(uuid())
+  name          String
+  layout_type   layout_type
+  total_spots   Int
+  config        Json          // Flexible JSON configuration for layout sections and features
+  is_active     Boolean       @default(false)
+
+  tenant_id     String
+  tenant        tenant        @relation(fields: [tenant_id], references: [id], onDelete: Cascade)
+
+  parking_spots parking_spot[]
+
+  created_at    DateTime      @default(now())
+  updated_at    DateTime      @default(now()) @updatedAt
+}
+
+model system_settings {
+  id             String    @id @default(uuid())
+  price_per_day  Decimal   @default(20.00)
+  price_per_hour Decimal   @default(5.00)
+  total_spots    Int       @default(35)
+
+  tenant_id      String    @unique
+  tenant         tenant    @relation(fields: [tenant_id], references: [id])
+}

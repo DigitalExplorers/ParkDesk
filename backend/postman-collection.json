@@ -1,0 +1,583 @@
+{
+  "info": {
+    "name": "Parking Backend GraphQL API",
+    "description": "Complete collection for testing the Parking Backend GraphQL API with mock data",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Authentication",
+      "item": [
+        {
+          "name": "Login",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const response = pm.response.json();",
+                  "if (response.data && response.data.login && response.data.login.token) {",
+                  "    pm.environment.set('authToken', response.data.login.token);",
+                  "    console.log('Token saved:', response.data.login.token);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation Login($username: String!, $password: String!) {\n  login(username: $username, password: $password) {\n    token\n    user {\n      id\n      username\n      role\n      tenant {\n        id\n        registration_code\n        name\n        type\n      }\n    }\n  }\n}",
+                "variables": "{\n  \"username\": \"admin\",\n  \"password\": \"admin123\"\n}"
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": ["{{baseUrl}}"],
+              "path": ["graphql"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Register",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const response = pm.response.json();",
+                  "if (response.data && response.data.register && response.data.register.token) {",
+                  "    pm.environment.set('authToken', response.data.register.token);",
+                  "    console.log('Token saved:', response.data.register.token);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation Register($username: String!, $password: String!) {\n  register(username: $username, password: $password) {\n    token\n    user {\n      id\n      username\n      role\n      tenant {\n        id\n        registration_code\n        name\n        type\n      }\n    }\n  }\n}",
+                "variables": "{\n  \"username\": \"newuser\",\n  \"password\": \"password123\"\n}"
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": ["{{baseUrl}}"],
+              "path": ["graphql"]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Queries",
+      "item": [
+        {
+          "name": "Get All Tenants",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{authToken}}"
+              },
+              {
+                "key": "X-Tenant-Code",
+                "value": "{{tenantCode}}"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query GetTenants {\n  tenants {\n    id\n    registration_code\n    name\n    type\n    created_at\n  }\n}",
+                "variables": ""
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": ["{{baseUrl}}"],
+              "path": ["graphql"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get Parking Spots",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{authToken}}"
+              },
+              {
+                "key": "X-Tenant-Code",
+                "value": "{{tenantCode}}"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query GetParkingSpots($tenantId: Int!) {\n  parkingSpots(tenant_id: $tenantId) {\n    id\n    spot_number\n    status\n  }\n}",
+                "variables": "{\n  \"tenantId\": 1\n}"
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": ["{{baseUrl}}"],
+              "path": ["graphql"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get Single Parking Spot",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{authToken}}"
+              },
+              {
+                "key": "X-Tenant-Code",
+                "value": "{{tenantCode}}"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query GetParkingSpot($id: Int!) {\n  parkingSpot(id: $id) {\n    id\n    spot_number\n    status\n  }\n}",
+                "variables": "{\n  \"id\": 1\n}"
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": ["{{baseUrl}}"],
+              "path": ["graphql"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get Active Guests",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{authToken}}"
+              },
+              {
+                "key": "X-Tenant-Code",
+                "value": "{{tenantCode}}"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query GetActiveGuests($tenantId: Int!) {\n  activeGuests(tenant_id: $tenantId) {\n    id\n    guest_first_name\n    guest_last_name\n    guest_mobile_number\n    license_plate\n    start_datetime\n    end_datetime\n    checked_out\n  }\n}",
+                "variables": "{\n  \"tenantId\": 1\n}"
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": ["{{baseUrl}}"],
+              "path": ["graphql"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get All Reservations",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{authToken}}"
+              },
+              {
+                "key": "X-Tenant-Code",
+                "value": "{{tenantCode}}"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query GetReservations {\n  reservations {\n    id\n    guest_first_name\n    guest_last_name\n    guest_mobile_number\n    license_plate\n    start_datetime\n    end_datetime\n    checked_out\n  }\n}",
+                "variables": ""
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": ["{{baseUrl}}"],
+              "path": ["graphql"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get Single Reservation",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{authToken}}"
+              },
+              {
+                "key": "X-Tenant-Code",
+                "value": "{{tenantCode}}"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query GetReservation($id: Int!) {\n  reservation(id: $id) {\n    id\n    guest_first_name\n    guest_last_name\n    guest_mobile_number\n    license_plate\n    start_datetime\n    end_datetime\n    checked_out\n  }\n}",
+                "variables": "{\n  \"id\": 1\n}"
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": ["{{baseUrl}}"],
+              "path": ["graphql"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get Daily Report",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{authToken}}"
+              },
+              {
+                "key": "X-Tenant-Code",
+                "value": "{{tenantCode}}"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query GetDailyReport($date: String!) {\n  dailyReport(date: $date) {\n    date\n    total_revenue\n    total_reservations\n    active_reservations\n  }\n}",
+                "variables": "{\n  \"date\": \"2025-12-22\"\n}"
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": ["{{baseUrl}}"],
+              "path": ["graphql"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get Range Report",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{authToken}}"
+              },
+              {
+                "key": "X-Tenant-Code",
+                "value": "{{tenantCode}}"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query GetRangeReport($start: String!, $end: String!) {\n  rangeReport(start: $start, end: $end) {\n    start\n    end\n    total_revenue\n    reservation_count\n  }\n}",
+                "variables": "{\n  \"start\": \"2025-12-01\",\n  \"end\": \"2025-12-31\"\n}"
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": ["{{baseUrl}}"],
+              "path": ["graphql"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get System Settings",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{authToken}}"
+              },
+              {
+                "key": "X-Tenant-Code",
+                "value": "{{tenantCode}}"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "query GetSystemSettings {\n  systemSettings {\n    id\n    price_per_day\n    total_spots\n    tenant_id\n  }\n}",
+                "variables": ""
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": ["{{baseUrl}}"],
+              "path": ["graphql"]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Mutations",
+      "item": [
+        {
+          "name": "Update Parking Spot Status",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{authToken}}"
+              },
+              {
+                "key": "X-Tenant-Code",
+                "value": "{{tenantCode}}"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation UpdateParkingSpot($id: Int!, $status: ParkingSpotStatus!) {\n  updateParkingSpot(id: $id, status: $status) {\n    id\n    spot_number\n    status\n  }\n}",
+                "variables": "{\n  \"id\": 1,\n  \"status\": \"OCCUPIED\"\n}"
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": ["{{baseUrl}}"],
+              "path": ["graphql"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Create Reservation",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{authToken}}"
+              },
+              {
+                "key": "X-Tenant-Code",
+                "value": "{{tenantCode}}"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation CreateReservation(\n  $guestFirstName: String!\n  $guestLastName: String!\n  $guestMobileNumber: String!\n  $licensePlate: String\n  $startDatetime: String!\n  $endDatetime: String!\n  $parkingSpotId: Int\n  $checkedOut: Boolean\n) {\n  createReservation(\n    guest_first_name: $guestFirstName\n    guest_last_name: $guestLastName\n    guest_mobile_number: $guestMobileNumber\n    license_plate: $licensePlate\n    start_datetime: $startDatetime\n    end_datetime: $endDatetime\n    parking_spot_id: $parkingSpotId\n    checked_out: $checkedOut\n  ) {\n    id\n    guest_first_name\n    guest_last_name\n    guest_mobile_number\n    license_plate\n    start_datetime\n    end_datetime\n    checked_out\n  }\n}",
+                "variables": "{\n  \"guestFirstName\": \"John\",\n  \"guestLastName\": \"Doe\",\n  \"guestMobileNumber\": \"+1234567890\",\n  \"licensePlate\": \"ABC123\",\n  \"startDatetime\": \"2025-12-22T10:00:00Z\",\n  \"endDatetime\": \"2025-12-23T10:00:00Z\",\n  \"parkingSpotId\": 1,\n  \"checkedOut\": false\n}"
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": ["{{baseUrl}}"],
+              "path": ["graphql"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Update Reservation",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{authToken}}"
+              },
+              {
+                "key": "X-Tenant-Code",
+                "value": "{{tenantCode}}"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation UpdateReservation(\n  $id: Int!\n  $guestFirstName: String\n  $guestLastName: String\n  $guestMobileNumber: String\n  $licensePlate: String\n  $startDatetime: String\n  $endDatetime: String\n  $parkingSpotId: Int\n  $checkedOut: Boolean\n) {\n  updateReservation(\n    id: $id\n    guest_first_name: $guestFirstName\n    guest_last_name: $guestLastName\n    guest_mobile_number: $guestMobileNumber\n    license_plate: $licensePlate\n    start_datetime: $startDatetime\n    end_datetime: $endDatetime\n    parking_spot_id: $parkingSpotId\n    checked_out: $checkedOut\n  ) {\n    id\n    guest_first_name\n    guest_last_name\n    guest_mobile_number\n    license_plate\n    start_datetime\n    end_datetime\n    checked_out\n  }\n}",
+                "variables": "{\n  \"id\": 1,\n  \"guestFirstName\": \"Jane\",\n  \"guestLastName\": \"Smith\",\n  \"licensePlate\": \"XYZ789\"\n}"
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": ["{{baseUrl}}"],
+              "path": ["graphql"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Checkout Reservation",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{authToken}}"
+              },
+              {
+                "key": "X-Tenant-Code",
+                "value": "{{tenantCode}}"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation CheckoutReservation($id: Int!) {\n  checkoutReservation(id: $id) {\n    id\n    guest_first_name\n    guest_last_name\n    checked_out\n  }\n}",
+                "variables": "{\n  \"id\": 1\n}"
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": ["{{baseUrl}}"],
+              "path": ["graphql"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Update System Settings",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{authToken}}"
+              },
+              {
+                "key": "X-Tenant-Code",
+                "value": "{{tenantCode}}"
+              }
+            ],
+            "body": {
+              "mode": "graphql",
+              "graphql": {
+                "query": "mutation UpdateSystemSettings($pricePerDay: Float) {\n  updateSystemSettings(price_per_day: $pricePerDay) {\n    id\n    price_per_day\n    total_spots\n    tenant_id\n  }\n}",
+                "variables": "{\n  \"pricePerDay\": 25.50\n}"
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/graphql",
+              "host": ["{{baseUrl}}"],
+              "path": ["graphql"]
+            }
+          },
+          "response": []
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:4000",
+      "type": "string"
+    },
+    {
+      "key": "authToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "tenantCode",
+      "value": "",
+      "type": "string"
+    }
+  ]
+}

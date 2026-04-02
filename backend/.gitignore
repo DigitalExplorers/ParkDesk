@@ -1,0 +1,22 @@
+node_modules
+dist
+out
+.env
+/src/generated/prisma
+.DS_Store
+
+
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.backup
+*.tfvars
+.terraform.lock.hcl
+*.tfplan
+crash.log
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+.terraformrc
+terraform.rc
