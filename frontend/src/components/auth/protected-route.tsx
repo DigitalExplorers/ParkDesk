@@ -11,7 +11,7 @@ interface ProtectedRouteProps {
 }
 
 export function ProtectedRoute({
-    children,
+    children ,
     requireAdmin = false,
     requireSuperAdmin = false,
     excludeSuperAdmin = false,
