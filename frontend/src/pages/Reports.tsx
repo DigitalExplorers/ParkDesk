@@ -75,7 +75,7 @@ const Reports = () => {
     }>(GET_COMPREHENSIVE_REPORT);
 
     // Initial Report Load (Optional: could load current month by default)
-    // For now, let user pick date.
+
 
     useEffect(() => {
         if (error) {
