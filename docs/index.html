@@ -3,8 +3,45 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>ParkDesk — Smart Parking Management</title>
-<meta name="description" content="Effortlessly manage your parking spots with real-time tracking, automated billing, and intelligent guest management.">
+<meta http-equiv="X-UA-Compatible" content="ie=edge">
+<title>ParkDesk — Smart Parking Management System | Real-Time Tracking & Automated Billing</title>
+<meta name="description" content="ParkDesk: The ultimate parking management system with real-time tracking, automated billing, reservation management, and role-based access control for hotels, apartments, and parking facilities.">
+<meta name="keywords" content="parking management system, smart parking, parking reservation system, automated parking billing, real-time parking tracking, guest parking management, parking spot tracker, vehicle tracking system, parking permit system, parking analytics">
+<meta name="author" content="ParkDesk Team">
+<meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1">
+<meta name="theme-color" content="#0d1117">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+
+<!-- Canonical URL -->
+<link rel="canonical" href="https://digitalexplorers.github.io/ParkDesk/">
+
+<!-- Open Graph Tags for Social Media -->
+<meta property="og:type" content="website">
+<meta property="og:title" content="ParkDesk — Smart Parking Management System">
+<meta property="og:description" content="Effortlessly manage your parking spots with real-time tracking, automated billing, and intelligent guest management.">
+<meta property="og:url" content="https://digitalexplorers.github.io/ParkDesk/">
+<meta property="og:image" content="https://images.squarespace-cdn.com/content/694a33cf7adf44282a25956b/a0755198-77fb-45eb-bf47-de3b75191fc3/Screenshot+2026-04-03+at+3.13.10%E2%80%AFPM.png?content-type=image%2Fpng">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:site_name" content="ParkDesk">
+<meta property="og:locale" content="en_US">
+
+<!-- Twitter Card Tags -->
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="ParkDesk — Smart Parking Management System">
+<meta name="twitter:description" content="Real-time parking tracking, automated billing, and intelligent guest management.">
+<meta name="twitter:image" content="https://images.squarespace-cdn.com/content/694a33cf7adf44282a25956b/a0755198-77fb-45eb-bf47-de3b75191fc3/Screenshot+2026-04-03+at+3.13.10%E2%80%AFPM.png?content-type=image%2Fpng">
+<meta name="twitter:creator" content="@ParkDesk">
+
+<!-- Favicon and App Icons -->
+<link rel="icon" type="image/x-icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22><rect width=%2264%22 height=%2264%22 fill=%22%230d1117%22/><rect x=%228%22 y=%228%22 width=%2248%22 height=%2248%22 rx=%226%22 fill=%22%23d4a843%22/><path d=%22M32 20c6 0 10 4 10 10v8c0 2-2 4-4 4H26c-2 0-4-2-4-4v-8c0-6 4-10 10-10z%22 fill=%22%230d1117%22/><circle cx=%2220%22 cy=%2240%22 r=%222%22 fill=%22%230d1117%22/><circle cx=%2244%22 cy=%2240%22 r=%222%22 fill=%22%230d1117%22/></svg>" />
+<link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 180 180%22><rect width=%22180%22 height=%22180%22 fill=%22%230d1117%22/><rect x=%2224%22 y=%2224%22 width=%22132%22 height=%22132%22 rx=%2218%22 fill=%22%23d4a843%22/><path d=%22M90 54c18 0 30 12 30 30v24c0 6-6 12-12 12H72c-6 0-12-6-12-12V84c0-18 12-30 30-30z%22 fill=%22%230d1117%22/><circle cx=%2260%22 cy=%22120%22 r=%226%22 fill=%22%230d1117%22/><circle cx=%22120%22 cy=%22120%22 r=%226%22 fill=%22%230d1117%22/></svg>">
+
+<!-- Preconnect to External Resources -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
@@ -18,54 +55,58 @@ a{color:inherit;text-decoration:none}
 
 /* Navbar */
 .navbar{position:fixed;top:0;left:0;right:0;z-index:50;background:rgba(13,17,23,.8);backdrop-filter:blur(20px);border-bottom:1px solid var(--border)}
-.navbar-inner{max-width:1100px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;padding:1rem}
-.logo{display:flex;align-items:center;gap:.5rem;font-weight:700;font-size:1.1rem}
-.logo svg{width:24px;height:24px;color:var(--gold)}
-.nav-links{display:flex;align-items:center;gap:2rem}
-.nav-links a{font-size:.875rem;color:var(--muted);transition:color .2s}
+.navbar-inner{max-width:1100px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;padding:clamp(0.75rem,2vw,1rem)}
+.logo{display:flex;align-items:center;gap:.5rem;font-weight:700;font-size:clamp(0.9rem,3vw,1.1rem)}
+.logo svg{width:clamp(20px,4vw,24px);height:clamp(20px,4vw,24px);color:var(--gold)}
+.nav-links{display:flex;align-items:center;gap:clamp(1rem,4vw,2rem)}
+.nav-links a{font-size:clamp(0.75rem,2vw,0.875rem);color:var(--muted);transition:color .2s;white-space:nowrap}
 .nav-links a:hover{color:var(--gold)}
-.btn-gold{background:linear-gradient(135deg,var(--gold),var(--gold-dark));padding:.5rem 1.25rem;border-radius:.5rem;font-weight:600;font-size:.875rem;color:var(--bg);border:none;cursor:pointer;transition:transform .2s;box-shadow:0 4px 30px -4px rgba(212,168,67,.2)}
+.nav-links .btn-gold{color:#fff}
+.nav-links .btn-gold:hover{color:black}
+.btn-gold{background:linear-gradient(135deg,var(--gold),var(--gold-dark));padding:clamp(0.4rem,1vw,0.5rem) clamp(1rem,2vw,1.25rem);border-radius:.5rem;font-weight:600;font-size:clamp(0.75rem,1.5vw,0.875rem);color:var(--bg);border:none;cursor:pointer;transition:transform .2s;box-shadow:0 4px 30px -4px rgba(212,168,67,.2)}
 .btn-gold:hover{transform:scale(1.05)}
-.btn-outline{border:1px solid rgba(212,168,67,.3);padding:.6rem 1.5rem;border-radius:.5rem;font-weight:500;color:var(--gold);background:transparent;cursor:pointer;transition:background .2s}
+.btn-outline{border:1px solid rgba(212,168,67,.3);padding:clamp(0.5rem,1vw,0.6rem) clamp(1rem,2vw,1.5rem);border-radius:.5rem;font-weight:500;color:var(--gold);background:transparent;cursor:pointer;transition:background .2s;font-size:clamp(0.75rem,1.5vw,0.875rem)}
 .btn-outline:hover{background:rgba(212,168,67,.1)}
-.hamburger{display:none;background:none;border:none;color:var(--fg);cursor:pointer}
-@media(max-width:768px){
-  .nav-links{display:none}.hamburger{display:block}
-}
+.hamburger{display:none;background:none;border:none;color:var(--fg);cursor:pointer;font-size:clamp(1.5rem,3vw,2rem)}
+@media(max-width:900px){.nav-links{display:none;flex-direction:column;position:absolute;top:100%;left:0;right:0;background:rgba(13,17,23,.95);padding:1.5rem;gap:1rem;border-bottom:1px solid var(--border)}.nav-links.show{display:flex !important}.hamburger{display:block}}
 
 /* Hero */
-.hero{min-height:100vh;display:flex;align-items:center;justify-content:center;text-align:center;padding:6rem 1rem 4rem;position:relative;overflow:hidden}
-.hero-glow{position:absolute;top:20%;left:50%;transform:translateX(-50%);width:600px;height:600px;border-radius:50%;background:rgba(212,168,67,.05);filter:blur(120px);pointer-events:none}
+.hero{min-height:100vh;display:flex;align-items:center;justify-content:center;text-align:center;padding:clamp(4rem,8vw,6rem) clamp(0.5rem,3vw,1rem) clamp(2rem,5vw,4rem);position:relative;overflow:hidden;margin-top:clamp(2rem,3vw,0)}
+@media(max-width:900px){.hero{margin-top:3rem;padding-top:clamp(5rem,9vw,6rem)}}
+.hero-glow{position:absolute;top:20%;left:50%;transform:translateX(-50%);width:clamp(300px,80vw,600px);height:clamp(300px,80vw,600px);border-radius:50%;background:rgba(212,168,67,.05);filter:blur(120px);pointer-events:none}
 .hero-inner{position:relative;z-index:1;max-width:900px;margin:0 auto}
-.hero-badge{display:inline-block;padding:.375rem 1rem;border-radius:9999px;border:1px solid rgba(212,168,67,.3);color:var(--gold);font-size:.875rem;letter-spacing:.1em;text-transform:uppercase;margin-bottom:2rem}
-.hero h1{font-size:clamp(2.5rem,6vw,5rem);font-weight:700;line-height:1.1;margin-bottom:1.5rem}
+.hero-badge{display:inline-block;padding:clamp(0.25rem,1vw,0.375rem) clamp(0.75rem,2vw,1rem);border-radius:9999px;border:1px solid rgba(212,168,67,.3);color:var(--gold);font-size:clamp(0.75rem,1.5vw,0.875rem);letter-spacing:.1em;text-transform:uppercase;margin-bottom:clamp(1rem,3vw,2rem)}
+.hero h1{font-size:clamp(1.75rem,5vw,5rem);font-weight:700;line-height:1.1;margin-bottom:clamp(1rem,3vw,1.5rem)}
 .text-gold{background:linear-gradient(135deg,var(--gold),var(--gold-light));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
-.hero p{color:var(--muted);font-size:1.125rem;max-width:600px;margin:0 auto 3rem}
-.hero-buttons{display:flex;flex-wrap:wrap;justify-content:center;gap:1rem;margin-bottom:4rem}
-.stats-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:1.5rem;max-width:800px;margin:0 auto}
-@media(max-width:640px){.stats-grid{grid-template-columns:1fr}}
-.stat-card{background:var(--card);border:1px solid var(--border);border-radius:.75rem;padding:1.5rem;display:flex;align-items:center;gap:1rem;box-shadow:0 8px 32px -8px rgba(0,0,0,.4)}
-.stat-icon{width:48px;height:48px;border-radius:.5rem;background:rgba(212,168,67,.1);display:flex;align-items:center;justify-content:center;flex-shrink:0}
-.stat-icon svg{width:24px;height:24px;color:var(--gold)}
-.stat-card .value{font-size:1.5rem;font-weight:700}
-.stat-card .label{font-size:.875rem;color:var(--muted)}
+.hero p{color:var(--muted);font-size:clamp(0.9rem,2vw,1.125rem);max-width:600px;margin:0 auto clamp(1.5rem,3vw,3rem);padding:0 clamp(0.5rem,2vw,1rem)}
+.hero-buttons{display:flex;flex-wrap:wrap;justify-content:center;gap:clamp(0.75rem,2vw,1rem);margin-bottom:clamp(2rem,5vw,4rem)}
+.stats-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(1rem,2vw,1.5rem);max-width:900px;margin:0 auto;padding:0 clamp(0.5rem,2vw,1rem)}
+@media(max-width:768px){.stats-grid{grid-template-columns:1fr}}
+.stat-card{background:var(--card);border:1px solid var(--border);border-radius:.75rem;padding:clamp(1rem,2vw,1.5rem);display:flex;align-items:center;gap:clamp(0.75rem,2vw,1rem);box-shadow:0 8px 32px -8px rgba(0,0,0,.4);flex-direction:column;text-align:center}
+.stat-icon{width:clamp(40px,8vw,48px);height:clamp(40px,8vw,48px);border-radius:.5rem;background:rgba(212,168,67,.1);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.stat-icon svg{width:clamp(20px,5vw,24px);height:clamp(20px,5vw,24px);color:var(--gold)}
+.stat-card .value{font-size:clamp(1.25rem,3vw,1.5rem);font-weight:700}
+.stat-card .label{font-size:clamp(0.75rem,1.5vw,0.875rem);color:var(--muted)}
 
 /* Section common */
-section{padding:6rem 1rem}
-.section-title{text-align:center;margin-bottom:4rem}
-.section-title h2{font-size:clamp(2rem,4vw,3rem);font-weight:700;margin-bottom:1rem}
-.section-title p{color:var(--muted);font-size:1.125rem;max-width:560px;margin:0 auto}
+section{padding:clamp(3rem,6vw,6rem) clamp(0.5rem,3vw,1rem)}
+.section-title{text-align:center;margin-bottom:clamp(2rem,4vw,4rem)}
+.section-title h2{font-size:clamp(1.5rem,4vw,3rem);font-weight:700;margin-bottom:clamp(0.75rem,1.5vw,1rem)}
+.section-title p{color:var(--muted);font-size:clamp(0.9rem,2vw,1.125rem);max-width:560px;margin:0 auto;padding:0 clamp(0.5rem,2vw,1rem)}
 
 /* Parking Grid */
-.legend{display:flex;flex-wrap:wrap;justify-content:center;gap:1.5rem;margin-bottom:2.5rem}
-.legend-item{display:flex;align-items:center;gap:.5rem;font-size:.875rem;color:var(--muted)}
-.legend-dot{width:12px;height:12px;border-radius:50%}
-.parking-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:.75rem;max-width:800px;margin:0 auto}
-@media(max-width:640px){.parking-grid{grid-template-columns:repeat(5,1fr)}}
-.spot{border-radius:.5rem;border:1px solid;padding:.75rem;text-align:center;cursor:pointer;transition:transform .2s}
+.legend{display:flex;flex-wrap:wrap;justify-content:center;gap:clamp(1rem,2vw,1.5rem);margin-bottom:clamp(1.5rem,3vw,2.5rem);padding:0 clamp(0.5rem,2vw,1rem)}
+.legend-item{display:flex;align-items:center;gap:.5rem;font-size:clamp(0.75rem,1.5vw,0.875rem);color:var(--muted)}
+.legend-dot{width:clamp(10px,2vw,12px);height:clamp(10px,2vw,12px);border-radius:50%}
+.parking-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:clamp(0.5rem,1vw,0.75rem);max-width:900px;margin:0 auto;padding:0 clamp(0.5rem,2vw,1rem)}
+@media(max-width:1024px){.parking-grid{grid-template-columns:repeat(6,1fr)}}
+@media(max-width:768px){.parking-grid{grid-template-columns:repeat(5,1fr)}}
+@media(max-width:640px){.parking-grid{grid-template-columns:repeat(4,1fr)}}
+
+.spot{border-radius:.5rem;border:1px solid;padding:clamp(0.5rem,1vw,0.75rem);text-align:center;cursor:pointer;transition:transform .2s}
 .spot:hover{transform:scale(1.05)}
-.spot .spot-id{font-weight:700;font-size:1.1rem}
-.spot .spot-guest{font-size:10px;margin-top:4px;opacity:.7;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.spot .spot-id{font-weight:700;font-size:clamp(0.8rem,2vw,1.1rem)}
+.spot .spot-guest{font-size:clamp(7px,1vw,10px);margin-top:clamp(2px,0.5vw,4px);opacity:.7;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .spot-available{background:rgba(34,197,94,.12);border-color:rgba(34,197,94,.3);color:var(--spot-avail)}
 .spot-occupied{background:rgba(239,68,68,.12);border-color:rgba(239,68,68,.3);color:var(--spot-occ)}
 .spot-reserved{background:rgba(234,179,8,.12);border-color:rgba(234,179,8,.3);color:var(--spot-res)}
@@ -73,37 +114,93 @@ section{padding:6rem 1rem}
 
 /* Features */
 .features-bg{background:rgba(20,27,36,.5)}
-.features-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:1.5rem;max-width:1100px;margin:0 auto}
+.features-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:clamp(1rem,2vw,1.5rem);max-width:1100px;margin:0 auto;padding:0 clamp(0.5rem,2vw,1rem)}
 @media(max-width:1024px){.features-grid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:768px){.features-grid{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:640px){.features-grid{grid-template-columns:1fr}}
-.feature-card{background:var(--card);border:1px solid var(--border);border-radius:.75rem;padding:1.5rem;box-shadow:0 8px 32px -8px rgba(0,0,0,.4);transition:border-color .2s}
+
+.feature-card{background:var(--card);border:1px solid var(--border);border-radius:.75rem;padding:clamp(1rem,2vw,1.5rem);box-shadow:0 8px 32px -8px rgba(0,0,0,.4);transition:border-color .2s}
 .feature-card:hover{border-color:rgba(212,168,67,.3)}
-.feature-icon{width:48px;height:48px;border-radius:.5rem;background:rgba(212,168,67,.1);display:flex;align-items:center;justify-content:center;margin-bottom:1rem}
-.feature-icon svg{width:24px;height:24px;color:var(--gold)}
-.feature-card h3{font-size:1.1rem;font-weight:600;margin-bottom:.5rem}
-.feature-card p{font-size:.875rem;color:var(--muted);line-height:1.6}
+.feature-icon{width:clamp(40px,8vw,48px);height:clamp(40px,8vw,48px);border-radius:.5rem;background:rgba(212,168,67,.1);display:flex;align-items:center;justify-content:center;margin-bottom:clamp(0.75rem,1.5vw,1rem)}
+.feature-icon svg{width:clamp(20px,5vw,24px);height:clamp(20px,5vw,24px);color:var(--gold)}
+.feature-card h3{font-size:clamp(0.95rem,2vw,1.1rem);font-weight:600;margin-bottom:clamp(0.35rem,1vw,0.5rem)}
+.feature-card p{font-size:clamp(0.8rem,1.5vw,0.875rem);color:var(--muted);line-height:1.6}
 
 /* Roles */
-.roles-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:2rem;max-width:900px;margin:0 auto}
+.roles-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:clamp(1.5rem,3vw,2rem);max-width:900px;margin:0 auto;padding:0 clamp(0.5rem,2vw,1rem)}
 @media(max-width:768px){.roles-grid{grid-template-columns:1fr}}
-.role-card{background:var(--card);border:1px solid var(--border);border-radius:1rem;padding:2rem;box-shadow:0 8px 32px -8px rgba(0,0,0,.4)}
-.role-icon{width:56px;height:56px;border-radius:.75rem;background:rgba(212,168,67,.1);display:flex;align-items:center;justify-content:center;margin-bottom:1.5rem}
-.role-icon svg{width:28px;height:28px;color:var(--gold)}
-.role-card h3{font-size:1.5rem;font-weight:700;margin-bottom:1rem}
-.role-card ul{list-style:none;display:flex;flex-direction:column;gap:.75rem}
-.role-card li{display:flex;align-items:flex-start;gap:.75rem;color:var(--muted)}
-.role-card li::before{content:'';width:6px;height:6px;border-radius:50%;background:var(--gold);margin-top:8px;flex-shrink:0}
+
+.role-card{background:var(--card);border:1px solid var(--border);border-radius:1rem;padding:clamp(1.5rem,3vw,2rem);box-shadow:0 8px 32px -8px rgba(0,0,0,.4)}
+.role-icon{width:clamp(48px,8vw,56px);height:clamp(48px,8vw,56px);border-radius:.75rem;background:rgba(212,168,67,.1);display:flex;align-items:center;justify-content:center;margin-bottom:clamp(1rem,2vw,1.5rem)}
+.role-icon svg{width:clamp(24px,5vw,28px);height:clamp(24px,5vw,28px);color:var(--gold)}
+.role-card h3{font-size:clamp(1.25rem,3vw,1.5rem);font-weight:700;margin-bottom:clamp(0.75rem,1.5vw,1rem)}
+.role-card ul{list-style:none;display:flex;flex-direction:column;gap:clamp(0.5rem,1.5vw,0.75rem)}
+.role-card li{display:flex;align-items:flex-start;gap:clamp(0.5rem,1vw,0.75rem);color:var(--muted);font-size:clamp(0.85rem,1.5vw,0.95rem);line-height:1.5}
+.role-card li::before{content:'';width:clamp(5px,1vw,6px);height:clamp(5px,1vw,6px);border-radius:50%;background:var(--gold);margin-top:clamp(6px,1vw,8px);flex-shrink:0}
 
 /* Footer */
-.footer{border-top:1px solid var(--border);padding:3rem 1rem}
-.footer-inner{max-width:1100px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:1rem}
-.footer p{font-size:.875rem;color:var(--muted)}
+.footer{border-top:1px solid var(--border);padding:clamp(2rem,4vw,3rem) clamp(0.5rem,2vw,1rem)}
+.footer-inner{max-width:1100px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:clamp(1rem,2vw,1rem)}
+.footer p{font-size:clamp(0.75rem,1.5vw,0.875rem);color:var(--muted)}
+@media(max-width:768px){.footer-inner{flex-direction:column;text-align:center;gap:1rem}}
 
 /* Animations */
 @keyframes fadeUp{from{opacity:0;transform:translateY(30px)}to{opacity:1;transform:translateY(0)}}
 .animate-in{animation:fadeUp .6s ease forwards;opacity:0}
 .delay-1{animation-delay:.15s}.delay-2{animation-delay:.3s}.delay-3{animation-delay:.45s}.delay-4{animation-delay:.6s}
 </style>
+
+<!-- JSON-LD Structured Data -->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "ParkDesk",
+  "alternateName": "Smart Parking Management System",
+  "description": "A comprehensive parking management system with real-time tracking, automated billing, and guest management capabilities.",
+  "url": "https://digitalexplorers.github.io/ParkDesk/",
+  "image": "https://images.squarespace-cdn.com/content/694a33cf7adf44282a25956b/a0755198-77fb-45eb-bf47-de3b75191fc3/Screenshot+2026-04-03+at+3.13.10%E2%80%AFPM.png?content-type=image%2Fpng",
+  "applicationCategory": "BusinessApplication",
+  "operatingSystem": "Web-based",
+  "offers": {
+    "@type": "Offer",
+    "price": "Contact for pricing",
+    "priceCurrency": "USD"
+  },
+  "author": {
+    "@type": "Organization",
+    "name": "ParkDesk Team",
+    "url": "https://digitalexplorers.github.io/ParkDesk/"
+  },
+  "featureList": ["Real-Time Parking Tracking", "Reservation Management", "Automated Billing System", "Vehicle Tracking", "Parking Permit Generation", "Advanced Analytics & Reports", "Role-Based Access Control", "Email & SMS Alerts"]
+}
+</script>
+
+<!-- Organization Schema -->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Organization",
+  "name": "ParkDesk",
+  "url": "https://digitalexplorers.github.io/ParkDesk/",
+  "description": "Smart Parking Management System",
+  "foundingDate": "2024"
+}
+</script>
+
+<!-- BreadcrumbList Schema -->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {"@type": "ListItem", "position": 1, "name": "Home", "item": "https://digitalexplorers.github.io/ParkDesk/"},
+    {"@type": "ListItem", "position": 2, "name": "Dashboard", "item": "https://digitalexplorers.github.io/ParkDesk/#dashboard"},
+    {"@type": "ListItem", "position": 3, "name": "Features", "item": "https://digitalexplorers.github.io/ParkDesk/#features"},
+    {"@type": "ListItem", "position": 4, "name": "Roles", "item": "https://digitalexplorers.github.io/ParkDesk/#roles"}
+  ]
+}
+</script>
 </head>
 <body>
 
@@ -127,7 +224,7 @@ section{padding:6rem 1rem}
         Get Started
       </a>
     </div>
-    <button class="hamburger" onclick="document.querySelector('.nav-links').style.display=document.querySelector('.nav-links').style.display==='flex'?'none':'flex'">☰</button>
+    <button class="hamburger" id="hamburgerBtn">☰</button>
   </div>
 </nav>
 
@@ -232,6 +329,20 @@ section{padding:6rem 1rem}
 </footer>
 
 <script>
+// Hamburger menu close on link click
+const hamburgerBtn = document.getElementById('hamburgerBtn');
+const navLinks = document.querySelector('.nav-links');
+if (hamburgerBtn) {
+  hamburgerBtn.addEventListener('click', () => {
+    navLinks.classList.toggle('show');
+  });
+  navLinks.querySelectorAll('a').forEach(link => {
+    link.addEventListener('click', () => {
+      navLinks.classList.remove('show');
+    });
+  });
+}
+
 // Generate parking spots
 const statuses=['available','occupied','reserved','oos'];
 const guests=['J. Smith','M. Chen','A. Garcia','R. Patel','K. Wilson'];

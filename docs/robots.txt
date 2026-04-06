@@ -1,0 +1,21 @@
+# Robots.txt for ParkDesk - Smart Parking Management System
+# Allow search engines to crawl and index the website
+
+User-agent: *
+Allow: /
+Disallow: /admin/
+Disallow: /private/
+Disallow: /*.json$
+Disallow: /*.xml$
+
+# Specific rules for popular search engines
+User-agent: Googlebot
+Allow: /
+Crawl-delay: 1
+
+User-agent: Bingbot
+Allow: /
+Crawl-delay: 1
+
+# Sitemap location
+Sitemap: https://digitalexplorers.github.io/ParkDesk/sitemap.xml
