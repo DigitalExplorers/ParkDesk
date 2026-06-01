@@ -44,7 +44,6 @@ import { useDebounce } from '@/hooks/use-debounce';
 import { GET_USERS } from '@/graphql/queries';
 import { CREATE_USER, UPDATE_USER, UPDATE_USER_STATUS, DELETE_USER } from '@/graphql/mutations';
 import { Role, UsersResponse, User, UserFilters } from '@/types/graphql-types';
-import { format } from 'date-fns';
 import { cn } from '@/lib/utils';
 import { extractGraphQLError, getErrorTitle } from '@/lib/error-handler';
 import { safeFormatDate } from '@/utils/format-date';

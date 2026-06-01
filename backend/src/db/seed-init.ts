@@ -11,17 +11,18 @@ import {
 } from "../constants";
 import { RolesEnum, ParkingSpotStatusEnum, LayoutTypeEnum } from "../types/graphql";
 import { generateDefaultLayouts } from "../utils/layout-utils";
+import { logger } from "../utils/logger";
 
 export async function initializeDatabase() {
     try {
-        console.log("🔍 Checking database initialization...");
+        logger.info("Checking database initialization");
 
         const existingSystemTenant = await prismaClient.tenant.findUnique({
             where: { registration_code: SYSTEM_TENANT_CODE },
         });
 
         const systemTenant = existingSystemTenant || await (async () => {
-            console.log("📝 Creating system tenant for superadmin...");
+            logger.info("Creating system tenant for superadmin");
             const newTenant = await prismaClient.tenant.create({
                 data: {
                     registration_code: SYSTEM_TENANT_CODE,
@@ -29,12 +30,12 @@ export async function initializeDatabase() {
                     type: "PARKING_LOT",
                 },
             });
-            console.log("✅ System tenant created");
+            logger.info({ tenantId: newTenant.id }, "System tenant created");
             return newTenant;
         })();
 
         if (existingSystemTenant) {
-            console.log("✓ System tenant already exists");
+            logger.info({ tenantId: existingSystemTenant.id }, "System tenant already exists");
         }
 
         // Create super admin user on system tenant
@@ -47,7 +48,7 @@ export async function initializeDatabase() {
         });
 
         if (!existingSuperAdmin) {
-            console.log("📝 Creating super admin user on system tenant...");
+            logger.info("Creating super admin user on system tenant");
             const hash = await bcryptjs.hash(process.env.SUPER_ADMIN_PASSWORD as string, 10);
 
             await prismaClient.user.create({
@@ -60,10 +61,9 @@ export async function initializeDatabase() {
                 },
             });
 
-            console.log("✅ Created SUPER_ADMIN user on system tenant:");
-            console.log(`  username: ${process.env.SUPER_ADMIN_USERNAME}`);
+            logger.info({ username: process.env.SUPER_ADMIN_USERNAME }, "SUPER_ADMIN user created on system tenant");
         } else {
-            console.log("✓ SUPER_ADMIN user already exists on system tenant");
+            logger.info("SUPER_ADMIN user already exists on system tenant");
         }
 
         // Create operational tenant from env-configured defaults.
@@ -72,7 +72,7 @@ export async function initializeDatabase() {
         });
 
         const operationalTenant = existingOperationalTenant || await (async () => {
-            console.log(`📝 Creating operational tenant (${DEFAULT_TENANT_NAME})...`);
+            logger.info({ name: DEFAULT_TENANT_NAME }, "Creating operational tenant");
             const newTenant = await prismaClient.tenant.create({
                 data: {
                     registration_code: DEFAULT_REGISTRATION_CODE,
@@ -80,12 +80,12 @@ export async function initializeDatabase() {
                     type: DEFAULT_TENANT_TYPE as "HOTEL" | "PARKING_LOT" | "SHOPPING_MALL",
                 },
             });
-            console.log("✅ Operational tenant created");
+            logger.info({ tenantId: newTenant.id }, "Operational tenant created");
             return newTenant;
         })();
 
         if (existingOperationalTenant) {
-            console.log("✓ Operational tenant already exists");
+            logger.info({ tenantId: existingOperationalTenant.id }, "Operational tenant already exists");
         }
 
         // Ensure admin user exists and is attached to the operational tenant.
@@ -108,7 +108,7 @@ export async function initializeDatabase() {
                 tenant_id: operationalTenant.id,
             },
         });
-        console.log("✓ ADMIN user is ready on operational tenant");
+        logger.info("ADMIN user is ready on operational tenant");
 
         // Create default system settings for operational tenant
         const settings = await prismaClient.system_settings.findUnique({
@@ -116,7 +116,7 @@ export async function initializeDatabase() {
         });
 
         if (!settings) {
-            console.log("📝 Creating system settings for operational tenant...");
+            logger.info("Creating system settings for operational tenant");
             await prismaClient.system_settings.create({
                 data: {
                     tenant_id: operationalTenant.id,
@@ -124,9 +124,9 @@ export async function initializeDatabase() {
                     total_spots: DEFAULT_PARKING_SPOTS,
                 },
             });
-            console.log("✅ System settings created");
+            logger.info("System settings created");
         } else {
-            console.log("✓ System settings already exist");
+            logger.info("System settings already exist");
         }
 
         // Create default layout for operational tenant
@@ -139,7 +139,7 @@ export async function initializeDatabase() {
 
         let activeLayout;
         if (!existingLayout) {
-            console.log("📝 Creating default U-shaped layout for operational tenant...");
+            logger.info("Creating default U-shaped layout for operational tenant");
             const defaultLayouts = generateDefaultLayouts();
             const uShapeLayout = defaultLayouts[LayoutTypeEnum.U_SHAPE];
 
@@ -153,9 +153,9 @@ export async function initializeDatabase() {
                     is_active: true,
                 },
             });
-            console.log("✅ Default layout created");
+            logger.info({ layoutId: activeLayout.id }, "Default layout created");
         } else {
-            console.log("✓ Default layout already exists");
+            logger.info({ layoutId: existingLayout.id }, "Default layout already exists");
             activeLayout = existingLayout;
         }
 
@@ -165,7 +165,7 @@ export async function initializeDatabase() {
         });
 
         if (existingSpots === 0) {
-            console.log("📝 Creating parking spots for operational tenant...");
+            logger.info("Creating parking spots for operational tenant");
             const totalSpots = settings?.total_spots || DEFAULT_PARKING_SPOTS;
 
             const spotsData = Array.from({ length: totalSpots }, (_, i) => ({
@@ -179,20 +179,19 @@ export async function initializeDatabase() {
                 data: spotsData,
             });
 
-            console.log(`✅ Created ${totalSpots} parking spots`);
+            logger.info({ totalSpots }, "Parking spots created");
         } else {
-            console.log(`✓ ${existingSpots} parking spots already exist`);
+            logger.info({ existingSpots }, "Parking spots already exist");
         }
 
-        console.log("\n🎉 Database initialization complete!");
-        console.log("\n📊 Hierarchy Summary:");
-        console.log("├─ System Tenant (SYSTEM)");
-        console.log("│  └─ Super Admin (manages all tenants)");
-        console.log(`└─ ${DEFAULT_TENANT_NAME} (${DEFAULT_REGISTRATION_CODE.toUpperCase()})`);
-        console.log(`   ├─ Admin (manages ${DEFAULT_TENANT_NAME})`);
-        console.log("   └─ Parking spots & settings");
+        logger.info({
+            systemTenant: SYSTEM_TENANT_NAME,
+            operationalTenant: DEFAULT_TENANT_NAME,
+            registrationCode: DEFAULT_REGISTRATION_CODE.toUpperCase(),
+        }, "Database initialization complete");
+
     } catch (err) {
-        console.error("❌ Error initializing database:", err);
+        logger.error({ err }, "Error initializing database");
         throw err;
     }
 }

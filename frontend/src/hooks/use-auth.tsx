@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
 import { useMutation } from "@apollo/client/react";
-import { LOGIN /*, REGISTER */ } from "@/graphql/mutations";
+import { LOGIN } from "@/graphql/mutations";
 import { Role, User, AuthPayload } from "@/types/graphql-types";
 
 interface AuthContextType {
@@ -11,11 +11,6 @@ interface AuthContextType {
         username: string,
         password: string
     ) => Promise<{ error: Error | null }>;
-    // COMMENTED OUT: Signup functionality disabled - can be restored if needed in future
-    // signUp: (
-    //     username: string,
-    //     password: string
-    // ) => Promise<{ error: Error | null }>;
     signOut: () => Promise<void>;
     isAdmin: boolean;
     isFrontDesk: boolean;
@@ -30,7 +25,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const [loading, setLoading] = useState(true);
 
     const [loginMutation] = useMutation<{ login: AuthPayload }>(LOGIN);
-    // const [registerMutation] = useMutation<{ register: AuthPayload }>(REGISTER);
 
     useEffect(() => {
         const token = localStorage.getItem("authToken");
@@ -53,13 +47,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     const signIn = async (username: string, password: string) => {
         try {
-            const { data, errors } = await loginMutation({
+            const { data } = await loginMutation({
                 variables: { username, password },
             });
-
-            if (errors && errors.length > 0) {
-                return { error: new Error(errors[0].message) };
-            }
 
             if (data?.login) {
                 const { token, user: loggedInUser } = data.login;
@@ -82,37 +72,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
     };
 
-    // COMMENTED OUT: Signup function - can be restored if needed in future
-    // const signUp = async (username: string, password: string) => {
-    //     try {
-    //         const { data, errors }: any = await registerMutation({
-    //             variables: { username, password },
-    //         });
-
-    //         if (errors && errors.length > 0) {
-    //             return { error: new Error(errors[0].message) };
-    //         }
-
-    //         if (data?.register) {
-    //             const { token, user: registeredUser } = data.register;
-
-    //             // Store token and user data
-    //             localStorage.setItem("authToken", token);
-    //             localStorage.setItem("user", JSON.stringify(registeredUser));
-
-    //             setUser(registeredUser);
-    //             setRole(registeredUser.role);
-
-    //             return { error: null };
-    //         }
-
-    //         return { error: new Error("Registration failed") };
-    //     } catch (error) {
-    //         console.error("Registration error:", error);
-    //         return { error: error as Error };
-    //     }
-    // };
-
     const signOut = async () => {
         localStorage.removeItem("authToken");
         localStorage.removeItem("user");
@@ -128,7 +87,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
                 role,
                 loading,
                 signIn,
-                // signUp,
                 signOut,
                 isAdmin: role === Role.ADMIN,
                 isFrontDesk: role === Role.FRONT_DESK,

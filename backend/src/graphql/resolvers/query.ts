@@ -57,9 +57,14 @@ export const Query = {
         });
     }, { errorMessage: ERROR_MESSAGES.PARKING_SPOT_QUERY }),
 
-    reservations: withAuth(async (_: unknown, __: unknown, ctx: GraphQLContext) => {
+    reservations: withAuth(async (_: unknown, { checked_out, limit = 500, offset = 0 }: { checked_out?: boolean, limit?: number, offset?: number }, ctx: GraphQLContext) => {
+        const where: Record<string, unknown> = { tenant_id: ctx.tenant!.id };
+        if (checked_out !== undefined) where.checked_out = checked_out;
         return prismaClient.guest_parking_record.findMany({
-            where: { tenant_id: ctx.tenant!.id },
+            where,
+            take: Math.min(limit, 1000),
+            skip: offset,
+            orderBy: { start_datetime: 'desc' },
         });
     }, { errorMessage: ERROR_MESSAGES.RESERVATIONS_QUERY }),
 

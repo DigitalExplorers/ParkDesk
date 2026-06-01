@@ -16,7 +16,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { useNavigate } from "react-router-dom";
 import { CREATE_LAYOUT } from "@/graphql/mutations";
 import { GET_LAYOUT_PRESETS } from "@/graphql/queries";
-import { LayoutPreset, LayoutType } from "@/types/layout";
+import { LayoutPreset } from "@/types/layout";
 import { ParkingLayoutEngine } from "@/lib/layout-engine";
 import { extractGraphQLError, getErrorTitle } from "@/lib/error-handler";
 import { Loader2, ArrowLeft, Check } from "lucide-react";

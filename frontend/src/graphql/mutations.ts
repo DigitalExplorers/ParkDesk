@@ -28,29 +28,6 @@ export const LOGIN = gql`
   }
 `;
 
-// COMMENTED OUT: Signup mutation disabled - can be restored if needed in future
-// export const REGISTER = gql`
-//   mutation Register($username: String!, $password: String!) {
-//     register(username: $username, password: $password) {
-//       token
-//       user {
-//         id
-//         name
-//         username
-//         role
-//         tenant {
-//           id
-//           registration_code
-//           name
-//           type
-//           created_at
-//         }
-//         created_at
-//       }
-//     }
-//   }
-// `;
-
 export const CREATE_RESERVATION = gql`
   mutation CreateReservation(
     $guestFirstName: String!

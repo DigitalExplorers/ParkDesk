@@ -26,7 +26,8 @@ import {
     calculateTotalSpots,
     syncParkingSpotsWithLayout,
 } from "../../utils/layout-utils";
-import { calculateTotalAmount, calculateLateFee } from "../../utils/billing-calculator";
+import { calculateTotalAmount, calculateLateFee, BillingMode } from "../../utils/billing-calculator";
+import { config } from "../../config";
 
 
 export const Mutation = {
@@ -46,13 +47,13 @@ export const Mutation = {
 
         const token = jwt.sign(
             { userId: user.id, tenantId: user.tenant_id, role: user.role },
-            process.env.JWT_SECRET!,
+            config.jwtSecret,
             { expiresIn: "7d" }
         );
 
         ctx.res.cookie(AUTH_COOKIE_NAME, token, {
             httpOnly: true,
-            secure: process.env.NODE_ENV === 'production',
+            secure: config.nodeEnv === 'production',
             sameSite: 'strict',
             maxAge: 7 * 24 * 60 * 60 * 1000,
             path: '/',
@@ -65,45 +66,6 @@ export const Mutation = {
         ctx.res.clearCookie(AUTH_COOKIE_NAME, { path: '/' });
         return true;
     }, { requireTenant: false, requireSameTenant: false, errorMessage: "Logout failed" }),
-
-    // COMMENTED OUT: Signup functionality disabled - can be restored if needed in future
-    // register: publicResolver(async (_: unknown, { username, password }: LoginArgs) => {
-    //     const tenant = await prismaClient.tenant.findUnique({
-    //         where: { registration_code: DEFAULT_REGISTRATION_CODE },
-    //     });
-
-    //     if (!tenant) {
-    //         throw new InternalServerError("Default tenant not found. Please contact administrator.");
-    //     }
-
-    //     const existingUser = await prismaClient.user.findUnique({
-    //         where: { username },
-    //     });
-
-    //     if (existingUser) {
-    //         throw new ConflictError("Username already exists. Please choose a different username.");
-    //     }
-
-    //     const passwordHash = await bcryptjs.hash(password, 10);
-
-    //     const user = await prismaClient.user.create({
-    //         data: {
-    //             username,
-    //             password_hash: passwordHash,
-    //             role: RolesEnum.FRONT_DESK,
-    //             tenant_id: tenant.id,
-    //         },
-    //         include: { tenant: true },
-    //     });
-
-    //     const token = jwt.sign(
-    //         { userId: user.id, tenantId: user.tenant_id, role: user.role },
-    //         process.env.JWT_SECRET!,
-    //         { expiresIn: "7d" }
-    //     );
-
-    //     return { token, user };
-    // }, ERROR_MESSAGES.REGISTER_MUTATION),
 
     createTenant: withAuth(async (_: unknown, { code, name, type }: { code: string; name: string; type: string }, ctx: GraphQLContext) => {
         const existingTenant = await prismaClient.tenant.findUnique({
@@ -402,7 +364,7 @@ export const Mutation = {
         const hourlyRate = Number(settings?.price_per_hour ?? 5.00);
 
         // Calculate initial total amount based on billing mode
-        const billingMode = (args as any).billing_mode || 'DAILY';
+        const billingMode = args.billing_mode ?? BillingMode.DAILY;
         const { totalAmount } = calculateTotalAmount(
             new Date(args.start_datetime),
             new Date(args.end_datetime),
@@ -422,7 +384,7 @@ export const Mutation = {
                 ...restArgs,
                 spot_id: parking_spot_id,
                 tenant_id: ctx.tenant!.id,
-                billing_mode: billingMode as any,
+                billing_mode: billingMode,
                 hourly_rate: hourlyRate,
                 total_amount: totalAmount,
             },
@@ -463,7 +425,7 @@ export const Mutation = {
 
     updateReservation: withAuth(async (_: unknown, { id, ...data }: UpdateReservationArgs, ctx: GraphQLContext) => {
         const { start_datetime, end_datetime, parking_spot_id, license_plate, reservation_number } = data;
-        const billing_mode = (data as any).billing_mode;
+        const billing_mode = data.billing_mode;
 
         // Fetch existing reservation
         const existingReservation = await prismaClient.guest_parking_record.findUnique({
@@ -531,8 +493,21 @@ export const Mutation = {
             }
         }
 
-        // Prepare update data
-        const updateData: any = { ...data };
+        // Prepare update data — explicitly enumerate allowed fields to prevent unintended DB writes
+        const updateData: Record<string, unknown> = {};
+        if (data.guest_first_name !== undefined) updateData.guest_first_name = data.guest_first_name;
+        if (data.guest_last_name !== undefined) updateData.guest_last_name = data.guest_last_name;
+        if (data.guest_mobile_number !== undefined) updateData.guest_mobile_number = data.guest_mobile_number;
+        if (data.reservation_number !== undefined) updateData.reservation_number = data.reservation_number;
+        if (data.room_number !== undefined) updateData.room_number = data.room_number;
+        if (data.vehicle_make !== undefined) updateData.vehicle_make = data.vehicle_make;
+        if (data.vehicle_model !== undefined) updateData.vehicle_model = data.vehicle_model;
+        if (data.vehicle_color !== undefined) updateData.vehicle_color = data.vehicle_color;
+        if (data.license_plate !== undefined) updateData.license_plate = data.license_plate;
+        if (data.start_datetime !== undefined) updateData.start_datetime = new Date(data.start_datetime);
+        if (data.end_datetime !== undefined) updateData.end_datetime = new Date(data.end_datetime);
+        if (data.checked_out !== undefined) updateData.checked_out = data.checked_out;
+        if (parking_spot_id !== undefined) updateData.spot_id = parking_spot_id;
 
         // 3. Recalculate Total Amount if needed
         // If billing_mode, start_datetime, or end_datetime changes, we need to recalculate total
@@ -548,28 +523,21 @@ export const Mutation = {
             // Use existing hourly rate if not present in settings, or default
             const hourlyRate = Number(settings?.price_per_hour ?? 5.00);
 
-            const targetBillingMode = isBillingModeChanging ? billing_mode : (existingReservation.billing_mode as string);
+            const targetBillingMode = isBillingModeChanging ? billing_mode : (existingReservation.billing_mode ?? BillingMode.DAILY) as BillingMode;
 
             const { totalAmount } = calculateTotalAmount(
                 targetStart,
                 targetEnd,
-                targetBillingMode as any,
+                targetBillingMode,
                 dailyRate,
                 hourlyRate
             );
 
             updateData.total_amount = totalAmount;
 
-            // If billing mode changed, we should probably update it in the DB too
             if (isBillingModeChanging) {
                 updateData.billing_mode = billing_mode;
             }
-        }
-
-        // Remove parking_spot_id from data passed to Prisma and map to spot_id if present
-        if (parking_spot_id) {
-            delete updateData.parking_spot_id;
-            updateData.spot_id = parking_spot_id;
         }
 
         return prismaClient.guest_parking_record.update({

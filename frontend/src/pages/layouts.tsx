@@ -16,14 +16,10 @@ import {
     Check,
     Trash2,
     Loader2,
-    Edit,
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/use-auth";
-import {
-    GET_PARKING_LAYOUTS,
-    GET_ACTIVE_LAYOUT,
-} from "@/graphql/queries";
+import { GET_PARKING_LAYOUTS } from "@/graphql/queries";
 import {
     SET_ACTIVE_LAYOUT,
     DELETE_LAYOUT,

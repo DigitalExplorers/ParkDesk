@@ -47,7 +47,6 @@ export const generateReportFilename = (type: string, format: string) => {
 
 export const exportToPDF = (data: ReportData, filename: string) => {
   const doc = new jsPDF();
-  const pageWidth = doc.internal.pageSize.getWidth();
 
   // Title
   doc.setFontSize(22);

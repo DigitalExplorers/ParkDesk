@@ -1,8 +1,11 @@
 import jwt from "jsonwebtoken";
+import { randomUUID } from "crypto";
 import type { Response } from "express";
 import { prismaClient } from "../db/prisma-client";
 import { AUTH_TENANT_CODE_HEADER, AUTH_TOKEN_PREFIX, AUTH_COOKIE_NAME } from "../constants";
 import { GraphQLContext, JWTPayload, Tenant } from "../types/graphql";
+import { logger } from "../utils/logger";
+import { config } from "../config";
 
 const extractBearerToken = (header: unknown): string | null => {
     if (typeof header !== "string") return null;
@@ -27,7 +30,7 @@ const extractTenantCode = (header: unknown): string | null => {
 
 const verifyJwtToken = (token: string): JWTPayload | null => {
     try {
-        const payload = jwt.verify(token, process.env.JWT_SECRET!, { algorithms: ['HS256'] });
+        const payload = jwt.verify(token, config.jwtSecret, { algorithms: ['HS256'] });
         if (
             typeof payload !== 'object' ||
             payload === null ||
@@ -39,7 +42,7 @@ const verifyJwtToken = (token: string): JWTPayload | null => {
         }
         return payload as JWTPayload;
     } catch (error) {
-        console.error("JWT verification failed:", error instanceof Error ? error.message : 'unknown error');
+        logger.warn({ err: error instanceof Error ? error.message : "unknown" }, "JWT verification failed");
         return null;
     }
 }
@@ -50,7 +53,7 @@ const resolveTenant = async (tenantCode: string | null): Promise<Tenant | null> 
         where: { registration_code: tenantCode },
     });
     if (!tenant) {
-        console.log("Invalid Tenant Code");
+        logger.warn({ tenantCode }, "Invalid tenant code");
         return null;
     }
     return tenant as Tenant;
@@ -60,6 +63,9 @@ export const authContext = async (
     req: { headers: Record<string, unknown> },
     res: Response
 ): Promise<GraphQLContext> => {
+    const requestId = (res.locals.requestId as string | undefined) ?? randomUUID();
+    const log = logger.child({ requestId });
+
     // Cookie takes priority over Authorization header
     const token =
         extractCookieToken(req.headers.cookie) ||
@@ -69,5 +75,5 @@ export const authContext = async (
     const tenant = await resolveTenant(tenantCode);
     const user = token ? verifyJwtToken(token) : null;
 
-    return { user, tenant, res };
+    return { user, tenant, res, requestId, log };
 }
