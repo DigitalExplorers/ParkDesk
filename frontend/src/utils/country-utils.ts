@@ -28,7 +28,7 @@ export const getCountryCodeFromTimezone = (): string => {
     const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
     const match = TIMEZONE_PREFIX_MAP.find(item => timeZone.startsWith(item.prefix));
     return match ? match.code : '+1';
-  } catch (e) {
+  } catch {
     return '+1';
   }
 };

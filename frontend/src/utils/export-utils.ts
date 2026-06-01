@@ -233,7 +233,7 @@ export const exportToExcel = (data: ReportData, filename: string) => {
     // Try to write the file
     try {
       XLSX.writeFile(wb, filename);
-    } catch (writeError) {
+    } catch {
       // Fallback: Use blob download method
       const wbout = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
       const blob = new Blob([wbout], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
