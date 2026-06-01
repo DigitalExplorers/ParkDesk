@@ -7,9 +7,12 @@ import {
     ReservationArgs,
     RolesEnum,
     ComprehensiveReportArgs,
+    UsersArgs,
 } from "../../types/graphql";
+import { Prisma } from "../../generated/prisma";
 import { ERROR_MESSAGES, SYSTEM_TENANT_CODE, LONG_TERM_THRESHOLD_DAYS } from "../../constants";
 import { generateDefaultLayouts } from "../../utils/layout-utils";
+import { BadRequestError } from "../../utils/errors";
 
 export const Query = {
     tenants: withAuth(async (_: unknown, __: unknown, ctx: GraphQLContext) => {
@@ -29,7 +32,7 @@ export const Query = {
     }, { requireTenant: false, requireSameTenant: false, roles: [RolesEnum.SUPER_ADMIN.toString()], errorMessage: "You must be a super admin to view tenant details" }),
 
     adminUsers: withAuth(async (_: unknown, { tenantId }: { tenantId?: string }, ctx: GraphQLContext) => {
-        const whereClause: any = {
+        const whereClause: Prisma.userWhereInput = {
             role: RolesEnum.ADMIN,
         };
 
@@ -98,6 +101,20 @@ export const Query = {
              */
             const startDate = new Date(start);
             const endDate = new Date(end);
+
+            if (isNaN(startDate.getTime()) || isNaN(endDate.getTime())) {
+                throw new BadRequestError("Invalid date range: start and end must be valid dates");
+            }
+
+            if (endDate <= startDate) {
+                throw new BadRequestError("Invalid date range: end must be after start");
+            }
+
+            const MAX_RANGE_DAYS = 366;
+            const rangeDays = (endDate.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24);
+            if (rangeDays > MAX_RANGE_DAYS) {
+                throw new BadRequestError(`Date range must not exceed ${MAX_RANGE_DAYS} days`);
+            }
 
             const s = new Date(
                 startDate.getFullYear(),
@@ -338,11 +355,11 @@ export const Query = {
         };
     }, { errorMessage: ERROR_MESSAGES.SYSTEM_SETTINGS_QUERY }),
 
-    users: adminOnly(async (_: unknown, args: any, ctx: GraphQLContext) => {
+    users: adminOnly(async (_: unknown, args: UsersArgs, ctx: GraphQLContext) => {
         const { page = 1, pageSize = 10, filters = {} } = args;
         const { search, role, status } = filters;
 
-        const whereClause: any = {
+        const whereClause: Prisma.userWhereInput = {
             tenant_id: ctx.tenant!.id,
             role: getVisibleRoles(ctx.user!.role, role)
         };

@@ -17,13 +17,3 @@ const createPrismaClient = () => {
 
 export const prismaClient = createPrismaClient();
 
-// Graceful shutdown
-process.on("SIGINT", async () => {
-    await prismaClient.$disconnect();
-    process.exit(0);
-});
-
-process.on("SIGTERM", async () => {
-    await prismaClient.$disconnect();
-    process.exit(0);
-});

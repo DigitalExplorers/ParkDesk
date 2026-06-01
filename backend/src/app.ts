@@ -9,10 +9,12 @@ import { expressMiddleware } from "@as-integrations/express5";
 import { GraphQLError } from "graphql";
 import depthLimit from "graphql-depth-limit";
 import { getComplexity, simpleEstimator } from "graphql-query-complexity";
+import rateLimit from "express-rate-limit";
 
 import { typeDefs } from "./graphql/schema";
 import { resolvers } from "./graphql/resolvers";
 import { initializeDatabase } from "./db/seed-init";
+import { prismaClient } from "./db/prisma-client";
 import { authContext } from "./middleware/auth";
 import { logger } from "./utils/logger";
 import { config } from "./config";
@@ -83,18 +85,46 @@ async function startServer() {
             next();
         });
 
-        app.use((err: Error, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
-            logger.error({ requestId: res.locals.requestId, err }, "Express error");
-            res.status(500).json({ error: "Internal server error" });
-        });
-
         app.get("/health", (_req, res) => {
             res.status(200).json({ status: "ok" });
         });
 
-        app.use("/graphql", bodyParser.json({ limit: "1mb" }), expressMiddleware(server, {
-            context: async ({ req, res }) => authContext(req, res),
-        }));
+        const graphqlRateLimit = rateLimit({
+            windowMs: 15 * 60 * 1000,
+            max: 200,
+            standardHeaders: true,
+            legacyHeaders: false,
+            message: { errors: [{ message: "Too many requests, please try again later." }] },
+        });
+
+        const loginRateLimit = rateLimit({
+            windowMs: 15 * 60 * 1000,
+            max: 10,
+            standardHeaders: true,
+            legacyHeaders: false,
+            skip: (req) => {
+                const { operationName, query } = req.body ?? {};
+                const isLogin =
+                    operationName === "Login" ||
+                    (typeof query === "string" && /\blogin\s*\(/.test(query));
+                return !isLogin;
+            },
+            message: { errors: [{ message: "Too many login attempts, please try again later." }] },
+        });
+
+        app.use("/graphql",
+            bodyParser.json({ limit: "1mb" }),
+            graphqlRateLimit,
+            loginRateLimit,
+            expressMiddleware(server, {
+                context: async ({ req, res }) => authContext(req, res),
+            })
+        );
+
+        app.use((err: Error, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
+            logger.error({ requestId: res.locals.requestId, err }, "Express error");
+            res.status(500).json({ error: "Internal server error" });
+        });
 
         const serverInstance = app.listen(port, () => {
             logger.info({ port }, "GraphQL server running");
@@ -103,6 +133,19 @@ async function startServer() {
         serverInstance.on("error", (error) => {
             logger.error({ err: error }, "Server error");
         });
+
+        const shutdown = (signal: string) => {
+            logger.info({ signal }, "Shutdown signal received, closing server");
+            serverInstance.close(async () => {
+                logger.info("HTTP server closed, disconnecting database");
+                await prismaClient.$disconnect();
+                logger.info("Shutdown complete");
+                process.exit(0);
+            });
+        };
+
+        process.on("SIGTERM", () => shutdown("SIGTERM"));
+        process.on("SIGINT", () => shutdown("SIGINT"));
 
     } catch (error) {
         logger.fatal({ err: error }, "Error starting server");

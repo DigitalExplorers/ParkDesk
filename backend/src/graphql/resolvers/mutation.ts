@@ -27,7 +27,9 @@ import {
     syncParkingSpotsWithLayout,
 } from "../../utils/layout-utils";
 import { calculateTotalAmount, calculateLateFee, BillingMode } from "../../utils/billing-calculator";
+import { validateStringLengths } from "../../utils/validate-input";
 import { config } from "../../config";
+import { Prisma } from "../../generated/prisma";
 
 
 export const Mutation = {
@@ -251,7 +253,7 @@ export const Mutation = {
             throw new BadRequestError("Can only update users with ADMIN role");
         }
 
-        const updateData: any = {};
+        const updateData: Prisma.userUncheckedUpdateInput = {};
         if (name !== undefined) updateData.name = name;
         if (isActive !== undefined) updateData.is_active = isActive;
 
@@ -309,13 +311,25 @@ export const Mutation = {
 
     updateParkingSpot: withAuth(async (_: unknown, { id, status }: UpdateParkingSpotArgs, ctx: GraphQLContext) => {
         return prismaClient.parking_spot.update({
-            where: { id },
+            where: { id, tenant_id: ctx.tenant!.id },
             data: { status },
         });
     }, { errorMessage: ERROR_MESSAGES.UPDATE_PARKING_SPOT_MUTATION }),
 
     createReservation: withAuth(async (_: unknown, args: CreateReservationArgs, ctx: GraphQLContext) => {
         const { parking_spot_id, ...restArgs } = args;
+
+        validateStringLengths({
+            guest_first_name:    { value: args.guest_first_name,    max: 100 },
+            guest_last_name:     { value: args.guest_last_name,     max: 100 },
+            guest_mobile_number: { value: args.guest_mobile_number, max: 20  },
+            reservation_number:  { value: args.reservation_number,  max: 50  },
+            room_number:         { value: args.room_number,         max: 20  },
+            vehicle_make:        { value: args.vehicle_make,        max: 50  },
+            vehicle_model:       { value: args.vehicle_model,       max: 50  },
+            vehicle_color:       { value: args.vehicle_color,       max: 50  },
+            license_plate:       { value: args.license_plate,       max: 20  },
+        });
 
         const existingLicensePlateReservation = await prismaClient.guest_parking_record.findFirst({
             where: {
@@ -373,11 +387,6 @@ export const Mutation = {
             hourlyRate
         );
 
-        // Get parking spot details for QR code
-        const parkingSpot = parking_spot_id ? await prismaClient.parking_spot.findUnique({
-            where: { id: parking_spot_id }
-        }) : null;
-
         // Create the reservation with billing information
         const reservation = await prismaClient.guest_parking_record.create({
             data: {
@@ -390,25 +399,8 @@ export const Mutation = {
             },
         });
 
-        // Generate QR code data
-        const qrData = {
-            reservationId: reservation.id,
-            guestName: `${reservation.guest_first_name} ${reservation.guest_last_name}`,
-            guestMobile: reservation.guest_mobile_number,
-            roomNumber: reservation.room_number,
-            vehicle: {
-                make: reservation.vehicle_make,
-                model: reservation.vehicle_model,
-                color: reservation.vehicle_color,
-                licensePlate: reservation.license_plate,
-            },
-            parkingSpot: parkingSpot ? parkingSpot.spot_number : null,
-            startDate: reservation.start_datetime.toISOString(),
-            endDate: reservation.end_datetime.toISOString(),
-        };
-
-        // Generate QR code as base64 string
-        const qrCodeBase64 = await QRCode.toDataURL(JSON.stringify(qrData), {
+        // Encode only the reservation ID — staff scan to look up full details server-side
+        const qrCodeBase64 = await QRCode.toDataURL(reservation.id, {
             errorCorrectionLevel: 'M',
             type: 'image/png',
             width: 300,
@@ -427,9 +419,21 @@ export const Mutation = {
         const { start_datetime, end_datetime, parking_spot_id, license_plate, reservation_number } = data;
         const billing_mode = data.billing_mode;
 
+        validateStringLengths({
+            guest_first_name:    { value: data.guest_first_name,    max: 100 },
+            guest_last_name:     { value: data.guest_last_name,     max: 100 },
+            guest_mobile_number: { value: data.guest_mobile_number, max: 20  },
+            reservation_number:  { value: data.reservation_number,  max: 50  },
+            room_number:         { value: data.room_number,         max: 20  },
+            vehicle_make:        { value: data.vehicle_make,        max: 50  },
+            vehicle_model:       { value: data.vehicle_model,       max: 50  },
+            vehicle_color:       { value: data.vehicle_color,       max: 50  },
+            license_plate:       { value: data.license_plate,       max: 20  },
+        });
+
         // Fetch existing reservation
         const existingReservation = await prismaClient.guest_parking_record.findUnique({
-            where: { id },
+            where: { id, tenant_id: ctx.tenant!.id },
             include: { parking_spot: true }
         });
 
@@ -541,7 +545,7 @@ export const Mutation = {
         }
 
         return prismaClient.guest_parking_record.update({
-            where: { id },
+            where: { id, tenant_id: ctx.tenant!.id },
             data: updateData,
         });
     }, { errorMessage: ERROR_MESSAGES.UPDATE_RESERVATION_MUTATION }),
@@ -581,7 +585,7 @@ export const Mutation = {
         const finalTotal = originalAmount + lateFee;
 
         return prismaClient.guest_parking_record.update({
-            where: { id },
+            where: { id, tenant_id: ctx.tenant!.id },
             data: {
                 checked_out: true,
                 total_amount: finalTotal,
@@ -728,7 +732,7 @@ export const Mutation = {
             throw new BadRequestError("Only SUPER_ADMIN can modify SUPER_ADMIN users");
         }
 
-        const updateData: any = {};
+        const updateData: Prisma.userUncheckedUpdateInput = {};
         if (name !== undefined) updateData.name = name;
         if (role !== undefined) updateData.role = role as RolesEnum;
 
@@ -820,7 +824,7 @@ export const Mutation = {
 
         // Find existing layout
         const existingLayout = await prismaClient.parking_layout.findUnique({
-            where: { id },
+            where: { id, tenant_id: ctx.tenant!.id },
         });
 
         if (!existingLayout) {
@@ -843,7 +847,7 @@ export const Mutation = {
 
         // Update the layout
         const updatedLayout = await prismaClient.parking_layout.update({
-            where: { id },
+            where: { id, tenant_id: ctx.tenant!.id },
             data: updateData,
         });
 
@@ -865,7 +869,7 @@ export const Mutation = {
 
         // Find the layout to activate
         const layout = await prismaClient.parking_layout.findUnique({
-            where: { id },
+            where: { id, tenant_id: ctx.tenant!.id },
         });
 
         if (!layout) {
@@ -909,7 +913,7 @@ export const Mutation = {
 
         // Activate the new layout
         const activatedLayout = await prismaClient.parking_layout.update({
-            where: { id },
+            where: { id, tenant_id: ctx.tenant!.id },
             data: { is_active: true },
         });
 
@@ -929,7 +933,7 @@ export const Mutation = {
 
         // Find the layout
         const layout = await prismaClient.parking_layout.findUnique({
-            where: { id },
+            where: { id, tenant_id: ctx.tenant!.id },
         });
 
         if (!layout) {
@@ -945,7 +949,7 @@ export const Mutation = {
 
         // Delete the layout (parking spots will be cascade deleted)
         await prismaClient.parking_layout.delete({
-            where: { id },
+            where: { id, tenant_id: ctx.tenant!.id },
         });
 
         return true;

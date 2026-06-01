@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
 import { useMutation } from "@apollo/client/react";
-import { LOGIN } from "@/graphql/mutations";
+import { LOGIN, LOGOUT } from "@/graphql/mutations";
 import { Role, User, AuthPayload } from "@/types/graphql-types";
 
 interface AuthContextType {
@@ -25,19 +25,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const [loading, setLoading] = useState(true);
 
     const [loginMutation] = useMutation<{ login: AuthPayload }>(LOGIN);
+    const [logoutMutation] = useMutation(LOGOUT);
 
     useEffect(() => {
-        const token = localStorage.getItem("authToken");
         const userData = localStorage.getItem("user");
 
-        if (token && userData) {
+        if (userData) {
             try {
                 const parsedUser = JSON.parse(userData) as User;
                 setUser(parsedUser);
                 setRole(parsedUser.role);
             } catch (error) {
                 console.error("Failed to parse user data:", error);
-                localStorage.removeItem("authToken");
                 localStorage.removeItem("user");
             }
         }
@@ -52,10 +51,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             });
 
             if (data?.login) {
-                const { token, user: loggedInUser } = data.login;
+                const { user: loggedInUser } = data.login;
 
-                // Store token, user data, and tenant code
-                localStorage.setItem("authToken", token);
                 localStorage.setItem("user", JSON.stringify(loggedInUser));
                 localStorage.setItem("tenantCode", loggedInUser.tenant.registration_code);
 
@@ -73,7 +70,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
 
     const signOut = async () => {
-        localStorage.removeItem("authToken");
+        try {
+            await logoutMutation();
+        } catch {
+            // cookie cleared on best-effort basis; always clean up client state
+        }
         localStorage.removeItem("user");
         localStorage.removeItem("tenantCode");
         setUser(null);

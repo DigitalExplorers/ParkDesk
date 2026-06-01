@@ -89,25 +89,21 @@ export async function initializeDatabase() {
         }
 
         // Ensure admin user exists and is attached to the operational tenant.
-        const adminHash = await bcryptjs.hash(process.env.ADMIN_PASSWORD as string, 10);
         const adminUsername = process.env.ADMIN_USERNAME as string;
+        const existingAdmin = await prismaClient.user.findUnique({ where: { username: adminUsername } });
 
-        await prismaClient.user.upsert({
-            where: { username: adminUsername },
-            create: {
-                name: "Admin",
-                username: adminUsername,
-                password_hash: adminHash,
-                role: RolesEnum.ADMIN,
-                tenant_id: operationalTenant.id,
-            },
-            update: {
-                name: "Admin",
-                password_hash: adminHash,
-                role: RolesEnum.ADMIN,
-                tenant_id: operationalTenant.id,
-            },
-        });
+        if (!existingAdmin) {
+            const adminHash = await bcryptjs.hash(process.env.ADMIN_PASSWORD as string, 10);
+            await prismaClient.user.create({
+                data: {
+                    name: "Admin",
+                    username: adminUsername,
+                    password_hash: adminHash,
+                    role: RolesEnum.ADMIN,
+                    tenant_id: operationalTenant.id,
+                },
+            });
+        }
         logger.info("ADMIN user is ready on operational tenant");
 
         // Create default system settings for operational tenant
