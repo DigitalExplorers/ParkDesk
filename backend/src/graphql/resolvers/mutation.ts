@@ -3,8 +3,8 @@ import jwt from "jsonwebtoken";
 import QRCode from "qrcode";
 import { prismaClient } from "../../db/prisma-client";
 import { withAuth, publicResolver, adminOnly } from "../../utils/resolver-wrapper";
-import { ConflictError, InternalServerError, BadRequestError, NotFoundError } from "../../utils/errors";
-import { DEFAULT_PARKING_SPOTS, DEFAULT_PRICING_PER_DAY, DEFAULT_REGISTRATION_CODE, SYSTEM_TENANT_CODE, ERROR_MESSAGES } from "../../constants";
+import { ConflictError, BadRequestError, NotFoundError } from "../../utils/errors";
+import { DEFAULT_PARKING_SPOTS, DEFAULT_PRICING_PER_DAY, DEFAULT_REGISTRATION_CODE, SYSTEM_TENANT_CODE, ERROR_MESSAGES, AUTH_COOKIE_NAME } from "../../constants";
 import {
     GraphQLContext,
     LoginArgs,
@@ -30,7 +30,7 @@ import { calculateTotalAmount, calculateLateFee } from "../../utils/billing-calc
 
 
 export const Mutation = {
-    login: publicResolver(async (_: unknown, { username, password }: LoginArgs) => {
+    login: publicResolver(async (_: unknown, { username, password }: LoginArgs, ctx: GraphQLContext) => {
         const user = await prismaClient.user.findUnique({
             where: { username: username.trim() },
             include: { tenant: true }
@@ -49,8 +49,22 @@ export const Mutation = {
             process.env.JWT_SECRET!,
             { expiresIn: "7d" }
         );
+
+        ctx.res.cookie(AUTH_COOKIE_NAME, token, {
+            httpOnly: true,
+            secure: process.env.NODE_ENV === 'production',
+            sameSite: 'strict',
+            maxAge: 7 * 24 * 60 * 60 * 1000,
+            path: '/',
+        });
+
         return { token, user };
     }, ERROR_MESSAGES.LOGIN_MUTATION),
+
+    logout: withAuth(async (_: unknown, __: unknown, ctx: GraphQLContext) => {
+        ctx.res.clearCookie(AUTH_COOKIE_NAME, { path: '/' });
+        return true;
+    }, { requireTenant: false, requireSameTenant: false, errorMessage: "Logout failed" }),
 
     // COMMENTED OUT: Signup functionality disabled - can be restored if needed in future
     // register: publicResolver(async (_: unknown, { username, password }: LoginArgs) => {
@@ -100,31 +114,31 @@ export const Mutation = {
             throw new ConflictError("Tenant with this registration code already exists");
         }
 
-        const tenant = await prismaClient.tenant.create({
-            data: {
-                registration_code: code,
-                name,
-                type: type as any,
-            },
-        });
+        // Pre-compute layout config (pure, no DB calls) before opening the transaction
+        const defaultLayouts = generateDefaultLayouts();
+        const uShapeConfig = defaultLayouts[LayoutTypeEnum.U_SHAPE];
 
-        // Create default system settings for the new tenant
-        await prismaClient.system_settings.create({
-            data: {
-                tenant_id: tenant.id,
-                price_per_day: DEFAULT_PRICING_PER_DAY,
-                total_spots: DEFAULT_PARKING_SPOTS,
-            },
-        });
+        // All 4 DB operations run inside a single transaction.
+        // Any failure automatically rolls back tenant, settings, layout, and spots together.
+        return prismaClient.$transaction(async (tx) => {
+            const tenant = await tx.tenant.create({
+                data: {
+                    registration_code: code,
+                    name,
+                    type: type as any,
+                },
+            });
 
-
-        // Create default U-shaped layout
-        try {
-            const defaultLayouts = generateDefaultLayouts();
-            const uShapeConfig = defaultLayouts[LayoutTypeEnum.U_SHAPE];
+            await tx.system_settings.create({
+                data: {
+                    tenant_id: tenant.id,
+                    price_per_day: DEFAULT_PRICING_PER_DAY,
+                    total_spots: DEFAULT_PARKING_SPOTS,
+                },
+            });
 
             if (uShapeConfig) {
-                const layout = await prismaClient.parking_layout.create({
+                const layout = await tx.parking_layout.create({
                     data: {
                         name: uShapeConfig.name,
                         layout_type: LayoutTypeEnum.U_SHAPE,
@@ -135,15 +149,12 @@ export const Mutation = {
                     },
                 });
 
-                await syncParkingSpotsWithLayout(prismaClient, layout.id, tenant.id, uShapeConfig.config);
+                await syncParkingSpotsWithLayout(tx, layout.id, tenant.id, uShapeConfig.config);
             }
-        } catch (e: any) {
-            throw new Error(`DEBUG ERROR: ${e.message} - ${JSON.stringify(e)}`);
-        }
 
-        return tenant;
-        // }, { requireTenant: false, requireSameTenant: false, roles: [RolesEnum.SUPER_ADMIN.toString()], errorMessage: "You must be a super admin to create tenants" }),
-    }, { requireTenant: false, requireSameTenant: false }), // REVERT THIS: Removed super admin requirement for testing
+            return tenant;
+        });
+    }, { requireTenant: false, requireSameTenant: false, roles: [RolesEnum.SUPER_ADMIN.toString()], errorMessage: "You must be a super admin to create tenants" }),
 
     updateTenant: withAuth(async (_: unknown, { id, name, type }: { id: string; name?: string; type?: string }, ctx: GraphQLContext) => {
         // Check if trying to update the System tenant

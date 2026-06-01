@@ -1,4 +1,5 @@
 import { GraphQLResolveInfo } from "graphql";
+import type { Response } from "express";
 
 export interface JWTPayload {
     userId: string;
@@ -17,6 +18,7 @@ export interface Tenant {
 export interface GraphQLContext {
     user: JWTPayload | null;
     tenant: Tenant | null;
+    res: Response;
 }
 
 export type ResolverFunction<TArgs = Record<string, unknown>, TResult = unknown> = (

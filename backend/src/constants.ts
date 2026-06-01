@@ -2,6 +2,7 @@ import "dotenv/config";
 
 const AUTH_TOKEN_PREFIX = "Bearer ";
 const AUTH_TENANT_CODE_HEADER = "x-tenant-code";
+const AUTH_COOKIE_NAME = "auth_token";
 
 const DEFAULT_REGISTRATION_CODE = process.env.DEFAULT_TENANT_CODE?.trim() || "default";
 const DEFAULT_TENANT_NAME = process.env.DEFAULT_TENANT_NAME?.trim() || "Default Tenant";
@@ -35,6 +36,7 @@ const ERROR_MESSAGES = {
 export {
     AUTH_TOKEN_PREFIX,
     AUTH_TENANT_CODE_HEADER,
+    AUTH_COOKIE_NAME,
     DEFAULT_REGISTRATION_CODE,
     DEFAULT_TENANT_NAME,
     DEFAULT_TENANT_TYPE,

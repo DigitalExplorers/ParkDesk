@@ -178,6 +178,7 @@ export const typeDefs = gql`
 
     type Mutation {
         login(username: String!, password: String!): AuthPayload!
+        logout: Boolean!
         # COMMENTED OUT: Signup functionality disabled - can be restored if needed in future
         # register(username: String!, password: String!): AuthPayload!
         createTenant(code: String!, name: String!, type: TenantType!): Tenant!
@@ -193,15 +194,6 @@ export const typeDefs = gql`
         deleteUser(userId: ID!): Boolean!
         createParkingSpot(tenant_id: ID!, spot_number: Int!): ParkingSpot!
         updateParkingSpot(id: ID!, status: ParkingSpotStatus!): ParkingSpot!
-        assignParking(
-            tenant_id: ID!,
-            guest_first_name: String!,
-            guest_last_name: String!,
-            guest_mobile_number: String!,
-            start_datetime: DateTime!,
-            end_datetime: DateTime!,
-            spot_id: ID
-        ): GuestParkingRecord!
         createReservation(
             guest_first_name: String!,
             guest_last_name: String!,

@@ -5,10 +5,7 @@ import {
     GraphQLContext,
     ParkingSpotArgs,
     ReservationArgs,
-    ActiveGuestsArgs,
     RolesEnum,
-    ParkingLayoutsArgs,
-    ActiveLayoutArgs,
     ComprehensiveReportArgs,
 } from "../../types/graphql";
 import { ERROR_MESSAGES, SYSTEM_TENANT_CODE, LONG_TERM_THRESHOLD_DAYS } from "../../constants";
@@ -72,10 +69,10 @@ export const Query = {
         });
     }, { errorMessage: ERROR_MESSAGES.RESERVATION_QUERY }),
 
-    activeGuests: withAuth(async (_: unknown, { tenant_id }: ActiveGuestsArgs, ctx: GraphQLContext) => {
+    activeGuests: withAuth(async (_: unknown, __: unknown, ctx: GraphQLContext) => {
         return prismaClient.guest_parking_record.findMany({
             where: {
-                tenant_id,
+                tenant_id: ctx.tenant!.id,
                 checked_out: false,
             },
         });
@@ -396,9 +393,9 @@ export const Query = {
         return user;
     }, "You must be an admin to view user details"),
 
-    parkingLayouts: adminOnly(async (_: unknown, { tenant_id }: ParkingLayoutsArgs, ctx: GraphQLContext) => {
+    parkingLayouts: adminOnly(async (_: unknown, __: unknown, ctx: GraphQLContext) => {
         return prismaClient.parking_layout.findMany({
-            where: { tenant_id },
+            where: { tenant_id: ctx.tenant!.id },
             orderBy: [
                 { is_active: 'desc' },
                 { created_at: 'desc' }
@@ -406,10 +403,10 @@ export const Query = {
         });
     }, "You must be an admin to view parking layouts"),
 
-    activeLayout: withAuth(async (_: unknown, { tenant_id }: ActiveLayoutArgs, ctx: GraphQLContext) => {
+    activeLayout: withAuth(async (_: unknown, __: unknown, ctx: GraphQLContext) => {
         return prismaClient.parking_layout.findFirst({
             where: {
-                tenant_id,
+                tenant_id: ctx.tenant!.id,
                 is_active: true,
             },
         });

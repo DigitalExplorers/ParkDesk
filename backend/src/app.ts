@@ -10,6 +10,11 @@ import { initializeDatabase } from "./db/seed-init";
 import { authContext } from "./middleware/auth";
 
 async function startServer() {
+    if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32) {
+        console.error("FATAL: JWT_SECRET is missing or too short (minimum 32 characters). Refusing to start.");
+        process.exit(1);
+    }
+
     try {
         await initializeDatabase();
         const port = Number(process.env.PORT || 4000);
@@ -32,23 +37,23 @@ async function startServer() {
             credentials: true,
         }));
 
-        app.use((req, res, next) => {
+        app.use((req, _res, next) => {
             console.log(`${new Date().toISOString()} - ${req.method} ${req.path}`);
             next();
         });
 
-        app.use((err: Error, req: express.Request, res: express.Response, next: express.NextFunction) => {
+        app.use((err: Error, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
             console.error("Express error:", err);
             res.status(500).json({ error: "Internal server error" });
         });
 
 
-        app.get("/health", (req, res) => {
+        app.get("/health", (_req, res) => {
             res.status(200).json({ status: "ok" });
         });
 
         app.use("/graphql", bodyParser.json(), expressMiddleware(server, {
-            context: async ({ req }) => authContext(req),
+            context: async ({ req, res }) => authContext(req, res),
         }));
 
         const serverInstance = app.listen(port, () => {
