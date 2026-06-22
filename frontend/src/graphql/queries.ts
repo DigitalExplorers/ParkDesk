@@ -22,7 +22,7 @@ export const GET_PARKING_SPOT = gql`
 
 export const GET_RESERVATIONS = gql`
   query GetReservations {
-    reservations {
+    reservations(checked_out: false) {
       id
       guest_first_name
       guest_last_name

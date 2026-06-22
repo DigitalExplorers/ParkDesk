@@ -3,8 +3,7 @@ import { DirectionLabel } from "./direction-label";
 import { Compass } from "./Compass";
 import { HotelBuilding } from "./hotel-building";
 import { LogIn, TreePine, Car, LayoutGrid } from "lucide-react";
-import { BackendSpotStatus, PARKING_SPOT_STATUS, UI_SPOT_STATUS } from "@/utils/constants";
-import { ParkingLayoutEngine } from "@/lib/layout-engine";
+import { PARKING_SPOT_STATUS, UI_SPOT_STATUS } from "@/utils/constants";
 import { LayoutConfig } from "@/types/layout";
 import { ParkingSpot as ParkingSpotModel } from "@/types/parking";
 

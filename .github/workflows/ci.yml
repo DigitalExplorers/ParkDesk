@@ -9,12 +9,12 @@ jobs:
     runs-on: ubuntu-latest
     env:
       DATABASE_URL: "postgresql://postgres:password@localhost:5432/parking_db"
-      JWT_SECRET: "ci-jwt-secret-change-me-please-123456789012345678"
+      JWT_SECRET: ${{ secrets.CI_JWT_SECRET || 'ci-only-not-used-in-runtime-aZ9xQ2mP4rL7wN1k' }}
       ALLOWED_ORIGINS: "http://localhost:8080"
       SUPER_ADMIN_USERNAME: "superadmin"
-      SUPER_ADMIN_PASSWORD: "change-me"
+      SUPER_ADMIN_PASSWORD: ${{ secrets.CI_SUPER_ADMIN_PASSWORD || 'ci-only-not-used-in-runtime' }}
       ADMIN_USERNAME: "admin"
-      ADMIN_PASSWORD: "change-me"
+      ADMIN_PASSWORD: ${{ secrets.CI_ADMIN_PASSWORD || 'ci-only-not-used-in-runtime' }}
 
     steps:
       - uses: actions/checkout@v4

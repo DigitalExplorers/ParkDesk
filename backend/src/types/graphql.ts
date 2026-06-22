@@ -1,4 +1,7 @@
 import { GraphQLResolveInfo } from "graphql";
+import type { Response } from "express";
+import type { Logger } from "pino";
+import { BillingMode } from "../utils/billing-calculator";
 
 export interface JWTPayload {
     userId: string;
@@ -17,6 +20,9 @@ export interface Tenant {
 export interface GraphQLContext {
     user: JWTPayload | null;
     tenant: Tenant | null;
+    res: Response;
+    requestId: string;
+    log: Logger;
 }
 
 export type ResolverFunction<TArgs = Record<string, unknown>, TResult = unknown> = (
@@ -49,6 +55,7 @@ export interface CreateReservationArgs {
     start_datetime: string;
     end_datetime: string;
     parking_spot_id: string;
+    billing_mode?: BillingMode;
 }
 
 export interface UpdateReservationArgs {
@@ -66,6 +73,7 @@ export interface UpdateReservationArgs {
     end_datetime?: string;
     parking_spot_id?: string;
     checked_out?: boolean;
+    billing_mode?: BillingMode;
 }
 
 export interface CheckoutReservationArgs {

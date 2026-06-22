@@ -1,3 +1,4 @@
+import { Prisma } from "../generated/prisma";
 import { LayoutTypeEnum } from "../types/graphql";
 
 export interface LayoutSection {
@@ -124,13 +125,11 @@ export function generateDefaultLayouts() {
  * Creates or deletes spots to match the layout
  */
 export async function syncParkingSpotsWithLayout(
-    prisma: any,
+    prisma: Prisma.TransactionClient,
     layoutId: string,
     tenantId: string,
     config: LayoutConfig
 ): Promise<void> {
-    const totalSpots = calculateTotalSpots(config);
-
     // Get all spot numbers that should exist based on config
     const expectedSpotNumbers = new Set<number>();
     for (const section of config.sections) {
@@ -145,15 +144,13 @@ export async function syncParkingSpotsWithLayout(
         select: { id: true, spot_number: true },
     });
 
-    const existingSpotNumbers = new Set(existingSpots.map((s: any) => s.spot_number));
+    const existingSpotNumbers = new Set(existingSpots.map(s => s.spot_number));
 
     // Delete spots that shouldn't exist
-    const spotsToDelete = existingSpots.filter((s: any) => !expectedSpotNumbers.has(s.spot_number));
+    const spotsToDelete = existingSpots.filter(s => !expectedSpotNumbers.has(s.spot_number));
     if (spotsToDelete.length > 0) {
         await prisma.parking_spot.deleteMany({
-            where: {
-                id: { in: spotsToDelete.map((s: any) => s.id) },
-            },
+            where: { id: { in: spotsToDelete.map(s => s.id) } },
         });
     }
 
@@ -167,8 +164,6 @@ export async function syncParkingSpotsWithLayout(
         }));
 
     if (spotsToCreate.length > 0) {
-        await prisma.parking_spot.createMany({
-            data: spotsToCreate,
-        });
+        await prisma.parking_spot.createMany({ data: spotsToCreate });
     }
 }

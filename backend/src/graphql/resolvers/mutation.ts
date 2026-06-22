@@ -3,8 +3,8 @@ import jwt from "jsonwebtoken";
 import QRCode from "qrcode";
 import { prismaClient } from "../../db/prisma-client";
 import { withAuth, publicResolver, adminOnly } from "../../utils/resolver-wrapper";
-import { ConflictError, InternalServerError, BadRequestError, NotFoundError } from "../../utils/errors";
-import { DEFAULT_PARKING_SPOTS, DEFAULT_PRICING_PER_DAY, DEFAULT_REGISTRATION_CODE, SYSTEM_TENANT_CODE, ERROR_MESSAGES } from "../../constants";
+import { ConflictError, BadRequestError, NotFoundError } from "../../utils/errors";
+import { DEFAULT_PARKING_SPOTS, DEFAULT_PRICING_PER_DAY, DEFAULT_REGISTRATION_CODE, SYSTEM_TENANT_CODE, ERROR_MESSAGES, AUTH_COOKIE_NAME } from "../../constants";
 import {
     GraphQLContext,
     LoginArgs,
@@ -26,11 +26,14 @@ import {
     calculateTotalSpots,
     syncParkingSpotsWithLayout,
 } from "../../utils/layout-utils";
-import { calculateTotalAmount, calculateLateFee } from "../../utils/billing-calculator";
+import { calculateTotalAmount, calculateLateFee, BillingMode } from "../../utils/billing-calculator";
+import { validateStringLengths } from "../../utils/validate-input";
+import { config } from "../../config";
+import { Prisma } from "../../generated/prisma";
 
 
 export const Mutation = {
-    login: publicResolver(async (_: unknown, { username, password }: LoginArgs) => {
+    login: publicResolver(async (_: unknown, { username, password }: LoginArgs, ctx: GraphQLContext) => {
         const user = await prismaClient.user.findUnique({
             where: { username: username.trim() },
             include: { tenant: true }
@@ -46,50 +49,25 @@ export const Mutation = {
 
         const token = jwt.sign(
             { userId: user.id, tenantId: user.tenant_id, role: user.role },
-            process.env.JWT_SECRET!,
+            config.jwtSecret,
             { expiresIn: "7d" }
         );
+
+        ctx.res.cookie(AUTH_COOKIE_NAME, token, {
+            httpOnly: true,
+            secure: config.nodeEnv === 'production',
+            sameSite: 'strict',
+            maxAge: 7 * 24 * 60 * 60 * 1000,
+            path: '/',
+        });
+
         return { token, user };
     }, ERROR_MESSAGES.LOGIN_MUTATION),
 
-    // COMMENTED OUT: Signup functionality disabled - can be restored if needed in future
-    // register: publicResolver(async (_: unknown, { username, password }: LoginArgs) => {
-    //     const tenant = await prismaClient.tenant.findUnique({
-    //         where: { registration_code: DEFAULT_REGISTRATION_CODE },
-    //     });
-
-    //     if (!tenant) {
-    //         throw new InternalServerError("Default tenant not found. Please contact administrator.");
-    //     }
-
-    //     const existingUser = await prismaClient.user.findUnique({
-    //         where: { username },
-    //     });
-
-    //     if (existingUser) {
-    //         throw new ConflictError("Username already exists. Please choose a different username.");
-    //     }
-
-    //     const passwordHash = await bcryptjs.hash(password, 10);
-
-    //     const user = await prismaClient.user.create({
-    //         data: {
-    //             username,
-    //             password_hash: passwordHash,
-    //             role: RolesEnum.FRONT_DESK,
-    //             tenant_id: tenant.id,
-    //         },
-    //         include: { tenant: true },
-    //     });
-
-    //     const token = jwt.sign(
-    //         { userId: user.id, tenantId: user.tenant_id, role: user.role },
-    //         process.env.JWT_SECRET!,
-    //         { expiresIn: "7d" }
-    //     );
-
-    //     return { token, user };
-    // }, ERROR_MESSAGES.REGISTER_MUTATION),
+    logout: withAuth(async (_: unknown, __: unknown, ctx: GraphQLContext) => {
+        ctx.res.clearCookie(AUTH_COOKIE_NAME, { path: '/' });
+        return true;
+    }, { requireTenant: false, requireSameTenant: false, errorMessage: "Logout failed" }),
 
     createTenant: withAuth(async (_: unknown, { code, name, type }: { code: string; name: string; type: string }, ctx: GraphQLContext) => {
         const existingTenant = await prismaClient.tenant.findUnique({
@@ -100,31 +78,31 @@ export const Mutation = {
             throw new ConflictError("Tenant with this registration code already exists");
         }
 
-        const tenant = await prismaClient.tenant.create({
-            data: {
-                registration_code: code,
-                name,
-                type: type as any,
-            },
-        });
+        // Pre-compute layout config (pure, no DB calls) before opening the transaction
+        const defaultLayouts = generateDefaultLayouts();
+        const uShapeConfig = defaultLayouts[LayoutTypeEnum.U_SHAPE];
 
-        // Create default system settings for the new tenant
-        await prismaClient.system_settings.create({
-            data: {
-                tenant_id: tenant.id,
-                price_per_day: DEFAULT_PRICING_PER_DAY,
-                total_spots: DEFAULT_PARKING_SPOTS,
-            },
-        });
+        // All 4 DB operations run inside a single transaction.
+        // Any failure automatically rolls back tenant, settings, layout, and spots together.
+        return prismaClient.$transaction(async (tx) => {
+            const tenant = await tx.tenant.create({
+                data: {
+                    registration_code: code,
+                    name,
+                    type: type as any,
+                },
+            });
 
-
-        // Create default U-shaped layout
-        try {
-            const defaultLayouts = generateDefaultLayouts();
-            const uShapeConfig = defaultLayouts[LayoutTypeEnum.U_SHAPE];
+            await tx.system_settings.create({
+                data: {
+                    tenant_id: tenant.id,
+                    price_per_day: DEFAULT_PRICING_PER_DAY,
+                    total_spots: DEFAULT_PARKING_SPOTS,
+                },
+            });
 
             if (uShapeConfig) {
-                const layout = await prismaClient.parking_layout.create({
+                const layout = await tx.parking_layout.create({
                     data: {
                         name: uShapeConfig.name,
                         layout_type: LayoutTypeEnum.U_SHAPE,
@@ -135,15 +113,12 @@ export const Mutation = {
                     },
                 });
 
-                await syncParkingSpotsWithLayout(prismaClient, layout.id, tenant.id, uShapeConfig.config);
+                await syncParkingSpotsWithLayout(tx, layout.id, tenant.id, uShapeConfig.config);
             }
-        } catch (e: any) {
-            throw new Error(`DEBUG ERROR: ${e.message} - ${JSON.stringify(e)}`);
-        }
 
-        return tenant;
-        // }, { requireTenant: false, requireSameTenant: false, roles: [RolesEnum.SUPER_ADMIN.toString()], errorMessage: "You must be a super admin to create tenants" }),
-    }, { requireTenant: false, requireSameTenant: false }), // REVERT THIS: Removed super admin requirement for testing
+            return tenant;
+        });
+    }, { requireTenant: false, requireSameTenant: false, roles: [RolesEnum.SUPER_ADMIN.toString()], errorMessage: "You must be a super admin to create tenants" }),
 
     updateTenant: withAuth(async (_: unknown, { id, name, type }: { id: string; name?: string; type?: string }, ctx: GraphQLContext) => {
         // Check if trying to update the System tenant
@@ -278,7 +253,7 @@ export const Mutation = {
             throw new BadRequestError("Can only update users with ADMIN role");
         }
 
-        const updateData: any = {};
+        const updateData: Prisma.userUncheckedUpdateInput = {};
         if (name !== undefined) updateData.name = name;
         if (isActive !== undefined) updateData.is_active = isActive;
 
@@ -336,13 +311,25 @@ export const Mutation = {
 
     updateParkingSpot: withAuth(async (_: unknown, { id, status }: UpdateParkingSpotArgs, ctx: GraphQLContext) => {
         return prismaClient.parking_spot.update({
-            where: { id },
+            where: { id, tenant_id: ctx.tenant!.id },
             data: { status },
         });
     }, { errorMessage: ERROR_MESSAGES.UPDATE_PARKING_SPOT_MUTATION }),
 
     createReservation: withAuth(async (_: unknown, args: CreateReservationArgs, ctx: GraphQLContext) => {
         const { parking_spot_id, ...restArgs } = args;
+
+        validateStringLengths({
+            guest_first_name:    { value: args.guest_first_name,    max: 100 },
+            guest_last_name:     { value: args.guest_last_name,     max: 100 },
+            guest_mobile_number: { value: args.guest_mobile_number, max: 20  },
+            reservation_number:  { value: args.reservation_number,  max: 50  },
+            room_number:         { value: args.room_number,         max: 20  },
+            vehicle_make:        { value: args.vehicle_make,        max: 50  },
+            vehicle_model:       { value: args.vehicle_model,       max: 50  },
+            vehicle_color:       { value: args.vehicle_color,       max: 50  },
+            license_plate:       { value: args.license_plate,       max: 20  },
+        });
 
         const existingLicensePlateReservation = await prismaClient.guest_parking_record.findFirst({
             where: {
@@ -391,7 +378,7 @@ export const Mutation = {
         const hourlyRate = Number(settings?.price_per_hour ?? 5.00);
 
         // Calculate initial total amount based on billing mode
-        const billingMode = (args as any).billing_mode || 'DAILY';
+        const billingMode = args.billing_mode ?? BillingMode.DAILY;
         const { totalAmount } = calculateTotalAmount(
             new Date(args.start_datetime),
             new Date(args.end_datetime),
@@ -400,42 +387,20 @@ export const Mutation = {
             hourlyRate
         );
 
-        // Get parking spot details for QR code
-        const parkingSpot = parking_spot_id ? await prismaClient.parking_spot.findUnique({
-            where: { id: parking_spot_id }
-        }) : null;
-
         // Create the reservation with billing information
         const reservation = await prismaClient.guest_parking_record.create({
             data: {
                 ...restArgs,
                 spot_id: parking_spot_id,
                 tenant_id: ctx.tenant!.id,
-                billing_mode: billingMode as any,
+                billing_mode: billingMode,
                 hourly_rate: hourlyRate,
                 total_amount: totalAmount,
             },
         });
 
-        // Generate QR code data
-        const qrData = {
-            reservationId: reservation.id,
-            guestName: `${reservation.guest_first_name} ${reservation.guest_last_name}`,
-            guestMobile: reservation.guest_mobile_number,
-            roomNumber: reservation.room_number,
-            vehicle: {
-                make: reservation.vehicle_make,
-                model: reservation.vehicle_model,
-                color: reservation.vehicle_color,
-                licensePlate: reservation.license_plate,
-            },
-            parkingSpot: parkingSpot ? parkingSpot.spot_number : null,
-            startDate: reservation.start_datetime.toISOString(),
-            endDate: reservation.end_datetime.toISOString(),
-        };
-
-        // Generate QR code as base64 string
-        const qrCodeBase64 = await QRCode.toDataURL(JSON.stringify(qrData), {
+        // Encode only the reservation ID — staff scan to look up full details server-side
+        const qrCodeBase64 = await QRCode.toDataURL(reservation.id, {
             errorCorrectionLevel: 'M',
             type: 'image/png',
             width: 300,
@@ -452,11 +417,23 @@ export const Mutation = {
 
     updateReservation: withAuth(async (_: unknown, { id, ...data }: UpdateReservationArgs, ctx: GraphQLContext) => {
         const { start_datetime, end_datetime, parking_spot_id, license_plate, reservation_number } = data;
-        const billing_mode = (data as any).billing_mode;
+        const billing_mode = data.billing_mode;
+
+        validateStringLengths({
+            guest_first_name:    { value: data.guest_first_name,    max: 100 },
+            guest_last_name:     { value: data.guest_last_name,     max: 100 },
+            guest_mobile_number: { value: data.guest_mobile_number, max: 20  },
+            reservation_number:  { value: data.reservation_number,  max: 50  },
+            room_number:         { value: data.room_number,         max: 20  },
+            vehicle_make:        { value: data.vehicle_make,        max: 50  },
+            vehicle_model:       { value: data.vehicle_model,       max: 50  },
+            vehicle_color:       { value: data.vehicle_color,       max: 50  },
+            license_plate:       { value: data.license_plate,       max: 20  },
+        });
 
         // Fetch existing reservation
         const existingReservation = await prismaClient.guest_parking_record.findUnique({
-            where: { id },
+            where: { id, tenant_id: ctx.tenant!.id },
             include: { parking_spot: true }
         });
 
@@ -520,8 +497,21 @@ export const Mutation = {
             }
         }
 
-        // Prepare update data
-        const updateData: any = { ...data };
+        // Prepare update data — explicitly enumerate allowed fields to prevent unintended DB writes
+        const updateData: Record<string, unknown> = {};
+        if (data.guest_first_name !== undefined) updateData.guest_first_name = data.guest_first_name;
+        if (data.guest_last_name !== undefined) updateData.guest_last_name = data.guest_last_name;
+        if (data.guest_mobile_number !== undefined) updateData.guest_mobile_number = data.guest_mobile_number;
+        if (data.reservation_number !== undefined) updateData.reservation_number = data.reservation_number;
+        if (data.room_number !== undefined) updateData.room_number = data.room_number;
+        if (data.vehicle_make !== undefined) updateData.vehicle_make = data.vehicle_make;
+        if (data.vehicle_model !== undefined) updateData.vehicle_model = data.vehicle_model;
+        if (data.vehicle_color !== undefined) updateData.vehicle_color = data.vehicle_color;
+        if (data.license_plate !== undefined) updateData.license_plate = data.license_plate;
+        if (data.start_datetime !== undefined) updateData.start_datetime = new Date(data.start_datetime);
+        if (data.end_datetime !== undefined) updateData.end_datetime = new Date(data.end_datetime);
+        if (data.checked_out !== undefined) updateData.checked_out = data.checked_out;
+        if (parking_spot_id !== undefined) updateData.spot_id = parking_spot_id;
 
         // 3. Recalculate Total Amount if needed
         // If billing_mode, start_datetime, or end_datetime changes, we need to recalculate total
@@ -537,32 +527,25 @@ export const Mutation = {
             // Use existing hourly rate if not present in settings, or default
             const hourlyRate = Number(settings?.price_per_hour ?? 5.00);
 
-            const targetBillingMode = isBillingModeChanging ? billing_mode : (existingReservation.billing_mode as string);
+            const targetBillingMode = isBillingModeChanging ? billing_mode : (existingReservation.billing_mode ?? BillingMode.DAILY) as BillingMode;
 
             const { totalAmount } = calculateTotalAmount(
                 targetStart,
                 targetEnd,
-                targetBillingMode as any,
+                targetBillingMode,
                 dailyRate,
                 hourlyRate
             );
 
             updateData.total_amount = totalAmount;
 
-            // If billing mode changed, we should probably update it in the DB too
             if (isBillingModeChanging) {
                 updateData.billing_mode = billing_mode;
             }
         }
 
-        // Remove parking_spot_id from data passed to Prisma and map to spot_id if present
-        if (parking_spot_id) {
-            delete updateData.parking_spot_id;
-            updateData.spot_id = parking_spot_id;
-        }
-
         return prismaClient.guest_parking_record.update({
-            where: { id },
+            where: { id, tenant_id: ctx.tenant!.id },
             data: updateData,
         });
     }, { errorMessage: ERROR_MESSAGES.UPDATE_RESERVATION_MUTATION }),
@@ -602,7 +585,7 @@ export const Mutation = {
         const finalTotal = originalAmount + lateFee;
 
         return prismaClient.guest_parking_record.update({
-            where: { id },
+            where: { id, tenant_id: ctx.tenant!.id },
             data: {
                 checked_out: true,
                 total_amount: finalTotal,
@@ -749,7 +732,7 @@ export const Mutation = {
             throw new BadRequestError("Only SUPER_ADMIN can modify SUPER_ADMIN users");
         }
 
-        const updateData: any = {};
+        const updateData: Prisma.userUncheckedUpdateInput = {};
         if (name !== undefined) updateData.name = name;
         if (role !== undefined) updateData.role = role as RolesEnum;
 
@@ -841,7 +824,7 @@ export const Mutation = {
 
         // Find existing layout
         const existingLayout = await prismaClient.parking_layout.findUnique({
-            where: { id },
+            where: { id, tenant_id: ctx.tenant!.id },
         });
 
         if (!existingLayout) {
@@ -864,7 +847,7 @@ export const Mutation = {
 
         // Update the layout
         const updatedLayout = await prismaClient.parking_layout.update({
-            where: { id },
+            where: { id, tenant_id: ctx.tenant!.id },
             data: updateData,
         });
 
@@ -886,7 +869,7 @@ export const Mutation = {
 
         // Find the layout to activate
         const layout = await prismaClient.parking_layout.findUnique({
-            where: { id },
+            where: { id, tenant_id: ctx.tenant!.id },
         });
 
         if (!layout) {
@@ -930,7 +913,7 @@ export const Mutation = {
 
         // Activate the new layout
         const activatedLayout = await prismaClient.parking_layout.update({
-            where: { id },
+            where: { id, tenant_id: ctx.tenant!.id },
             data: { is_active: true },
         });
 
@@ -950,7 +933,7 @@ export const Mutation = {
 
         // Find the layout
         const layout = await prismaClient.parking_layout.findUnique({
-            where: { id },
+            where: { id, tenant_id: ctx.tenant!.id },
         });
 
         if (!layout) {
@@ -966,7 +949,7 @@ export const Mutation = {
 
         // Delete the layout (parking spots will be cascade deleted)
         await prismaClient.parking_layout.delete({
-            where: { id },
+            where: { id, tenant_id: ctx.tenant!.id },
         });
 
         return true;

@@ -5,14 +5,14 @@ import {
     GraphQLContext,
     ParkingSpotArgs,
     ReservationArgs,
-    ActiveGuestsArgs,
     RolesEnum,
-    ParkingLayoutsArgs,
-    ActiveLayoutArgs,
     ComprehensiveReportArgs,
+    UsersArgs,
 } from "../../types/graphql";
+import { Prisma } from "../../generated/prisma";
 import { ERROR_MESSAGES, SYSTEM_TENANT_CODE, LONG_TERM_THRESHOLD_DAYS } from "../../constants";
 import { generateDefaultLayouts } from "../../utils/layout-utils";
+import { BadRequestError } from "../../utils/errors";
 
 export const Query = {
     tenants: withAuth(async (_: unknown, __: unknown, ctx: GraphQLContext) => {
@@ -32,7 +32,7 @@ export const Query = {
     }, { requireTenant: false, requireSameTenant: false, roles: [RolesEnum.SUPER_ADMIN.toString()], errorMessage: "You must be a super admin to view tenant details" }),
 
     adminUsers: withAuth(async (_: unknown, { tenantId }: { tenantId?: string }, ctx: GraphQLContext) => {
-        const whereClause: any = {
+        const whereClause: Prisma.userWhereInput = {
             role: RolesEnum.ADMIN,
         };
 
@@ -60,9 +60,14 @@ export const Query = {
         });
     }, { errorMessage: ERROR_MESSAGES.PARKING_SPOT_QUERY }),
 
-    reservations: withAuth(async (_: unknown, __: unknown, ctx: GraphQLContext) => {
+    reservations: withAuth(async (_: unknown, { checked_out, limit = 500, offset = 0 }: { checked_out?: boolean, limit?: number, offset?: number }, ctx: GraphQLContext) => {
+        const where: Record<string, unknown> = { tenant_id: ctx.tenant!.id };
+        if (checked_out !== undefined) where.checked_out = checked_out;
         return prismaClient.guest_parking_record.findMany({
-            where: { tenant_id: ctx.tenant!.id },
+            where,
+            take: Math.min(limit, 1000),
+            skip: offset,
+            orderBy: { start_datetime: 'desc' },
         });
     }, { errorMessage: ERROR_MESSAGES.RESERVATIONS_QUERY }),
 
@@ -72,10 +77,10 @@ export const Query = {
         });
     }, { errorMessage: ERROR_MESSAGES.RESERVATION_QUERY }),
 
-    activeGuests: withAuth(async (_: unknown, { tenant_id }: ActiveGuestsArgs, ctx: GraphQLContext) => {
+    activeGuests: withAuth(async (_: unknown, __: unknown, ctx: GraphQLContext) => {
         return prismaClient.guest_parking_record.findMany({
             where: {
-                tenant_id,
+                tenant_id: ctx.tenant!.id,
                 checked_out: false,
             },
         });
@@ -96,6 +101,20 @@ export const Query = {
              */
             const startDate = new Date(start);
             const endDate = new Date(end);
+
+            if (isNaN(startDate.getTime()) || isNaN(endDate.getTime())) {
+                throw new BadRequestError("Invalid date range: start and end must be valid dates");
+            }
+
+            if (endDate <= startDate) {
+                throw new BadRequestError("Invalid date range: end must be after start");
+            }
+
+            const MAX_RANGE_DAYS = 366;
+            const rangeDays = (endDate.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24);
+            if (rangeDays > MAX_RANGE_DAYS) {
+                throw new BadRequestError(`Date range must not exceed ${MAX_RANGE_DAYS} days`);
+            }
 
             const s = new Date(
                 startDate.getFullYear(),
@@ -336,11 +355,11 @@ export const Query = {
         };
     }, { errorMessage: ERROR_MESSAGES.SYSTEM_SETTINGS_QUERY }),
 
-    users: adminOnly(async (_: unknown, args: any, ctx: GraphQLContext) => {
+    users: adminOnly(async (_: unknown, args: UsersArgs, ctx: GraphQLContext) => {
         const { page = 1, pageSize = 10, filters = {} } = args;
         const { search, role, status } = filters;
 
-        const whereClause: any = {
+        const whereClause: Prisma.userWhereInput = {
             tenant_id: ctx.tenant!.id,
             role: getVisibleRoles(ctx.user!.role, role)
         };
@@ -396,9 +415,9 @@ export const Query = {
         return user;
     }, "You must be an admin to view user details"),
 
-    parkingLayouts: adminOnly(async (_: unknown, { tenant_id }: ParkingLayoutsArgs, ctx: GraphQLContext) => {
+    parkingLayouts: adminOnly(async (_: unknown, __: unknown, ctx: GraphQLContext) => {
         return prismaClient.parking_layout.findMany({
-            where: { tenant_id },
+            where: { tenant_id: ctx.tenant!.id },
             orderBy: [
                 { is_active: 'desc' },
                 { created_at: 'desc' }
@@ -406,10 +425,10 @@ export const Query = {
         });
     }, "You must be an admin to view parking layouts"),
 
-    activeLayout: withAuth(async (_: unknown, { tenant_id }: ActiveLayoutArgs, ctx: GraphQLContext) => {
+    activeLayout: withAuth(async (_: unknown, __: unknown, ctx: GraphQLContext) => {
         return prismaClient.parking_layout.findFirst({
             where: {
-                tenant_id,
+                tenant_id: ctx.tenant!.id,
                 is_active: true,
             },
         });

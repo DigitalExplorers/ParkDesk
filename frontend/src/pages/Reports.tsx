@@ -33,25 +33,13 @@ import {
     CartesianGrid,
     Tooltip,
     ResponsiveContainer,
-    LineChart,
-    Line,
 } from "recharts";
-import {
-    CalendarIcon,
-    Download,
-    FileText,
-    TrendingUp,
-    DollarSign,
-    ParkingCircle,
-    Loader2,
-    Clock,
-    Users,
-} from "lucide-react";
+import { CalendarIcon, Download, Loader2, Clock } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/hooks/use-auth";
 import { GET_COMPREHENSIVE_REPORT } from "@/graphql/queries";
-import { ComprehensiveReport, Role } from "@/types/graphql-types";
+import { ComprehensiveReport } from "@/types/graphql-types";
 import { safeFormatDate } from "@/utils/format-date";
 import { toast } from "sonner";
 import {
@@ -63,7 +51,7 @@ import {
 } from "@/utils/export-utils";
 
 const Reports = () => {
-    const { isAdmin, role } = useAuth();
+    const { isAdmin } = useAuth();
     const [startDate, setStartDate] = useState<Date>();
     const [endDate, setEndDate] = useState<Date>();
     const [isStartDateOpen, setIsStartDateOpen] = useState(false);

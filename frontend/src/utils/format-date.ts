@@ -10,7 +10,7 @@ export const safeFormatDate = (
             return "Invalid Date";
         }
         return format(date, formatStr);
-    } catch (error) {
+    } catch {
         return "Invalid Date";
     }
 };

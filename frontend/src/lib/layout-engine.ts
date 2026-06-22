@@ -1,5 +1,5 @@
 import { ParkingSpot } from "@/types/parking";
-import { LayoutConfig, LayoutSection, LayoutType, LayoutPreset } from "@/types/layout";
+import { LayoutConfig, LayoutType, LayoutPreset } from "@/types/layout";
 
 export class ParkingLayoutEngine {
     /**

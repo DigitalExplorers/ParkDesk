@@ -40,7 +40,7 @@ export const withAuth = <TArgs = Record<string, unknown>, TResult = unknown>(
             if (error.extensions?.code) {
                 throw error;
             }
-            console.error(`Resolver error [${info.fieldName}]:`, error);
+            context.log.error({ err: error, field: info.fieldName }, "Resolver error");
             throw new InternalServerError(errorMessage);
         }
     };
