@@ -134,6 +134,7 @@ export interface UsersResponse {
 export enum LayoutTypeEnum {
     GRID = "GRID",
     U_SHAPE = "U_SHAPE",
+    DOUBLE_AISLE = "DOUBLE_AISLE",
     CUSTOM = "CUSTOM",
 }
 

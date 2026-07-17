@@ -1,5 +1,6 @@
 import { ParkingSpot } from "@/types/parking";
 import { LayoutConfig, LayoutSection, LayoutType, LayoutPreset } from "@/types/layout";
+import { DOUBLE_AISLE_PRESET } from "@/lib/double-aisle";
 
 export class ParkingLayoutEngine {
     /**
@@ -175,6 +176,7 @@ export class ParkingLayoutEngine {
                     },
                 },
             },
+            DOUBLE_AISLE_PRESET,
         ];
     }
 }

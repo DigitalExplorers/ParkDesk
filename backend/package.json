@@ -7,6 +7,9 @@
         "dev": "nodemon",
         "build": "npm run prisma -- generate && tsc",
         "start": "node dist/src/app.js",
+        "test": "vitest run",
+        "test:watch": "vitest",
+        "test:coverage": "vitest run --coverage",
         "typecheck": "npm run prisma -- generate && tsc --noEmit",
         "prisma": "prisma",
         "db:dev": "wait-on tcp:5432 && prisma migrate dev --name init && prisma generate",
@@ -46,6 +49,7 @@
         "nodemon": "^3.1.11",
         "prisma": "^6.19.3",
         "typescript": "^5.9.3",
+        "vitest": "^4.1.10",
         "wait-on": "^9.0.3"
     }
 }

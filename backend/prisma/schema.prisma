@@ -40,6 +40,7 @@ enum parking_spot_status {
 enum layout_type {
   GRID
   U_SHAPE
+  DOUBLE_AISLE
   CUSTOM
 }
 

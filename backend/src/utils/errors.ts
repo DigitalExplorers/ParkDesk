@@ -67,3 +67,31 @@ export class InternalServerError extends AppError {
         super(message, 500, "INTERNAL_SERVER_ERROR");
     }
 }
+
+export interface AffectedSpotReservation {
+    spot_id: string;
+    spot_number: number;
+    reservation_id: string;
+    guest_name: string;
+}
+
+/**
+ * 409 Conflict - A layout change would delete parking spots that still have
+ * active or upcoming reservations. Carries the affected spots/reservations so
+ * the client can surface exactly what is blocking the change.
+ */
+export class UnsafeSpotRemovalError extends AppError {
+    public readonly affected: AffectedSpotReservation[];
+
+    constructor(affected: AffectedSpotReservation[]) {
+        const count = affected.length;
+        super(
+            `Cannot apply layout change: ${count} parking spot(s) still have active or upcoming reservations.`,
+            409,
+            "UNSAFE_SPOT_REMOVAL"
+        );
+        this.affected = affected;
+        // Surface the details to GraphQL clients without leaking guest PII beyond names.
+        (this.extensions as Record<string, unknown>).affectedSpots = affected;
+    }
+}

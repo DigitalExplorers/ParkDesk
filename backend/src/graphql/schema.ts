@@ -26,6 +26,7 @@ export const typeDefs = gql`
     enum LayoutType {
         GRID
         U_SHAPE
+        DOUBLE_AISLE
         CUSTOM
     }
 

@@ -20,8 +20,8 @@
     "start": "npm -w parking-backend run start",
     "typecheck": "npm -w parking-backend run typecheck && npm -w vite_react_shadcn_ts run typecheck",
     "lint": "npm -w vite_react_shadcn_ts run lint",
-    "test": "npm -w vite_react_shadcn_ts run test",
-    "test:coverage": "npm -w vite_react_shadcn_ts run test:coverage"
+    "test": "npm -w parking-backend run test && npm -w vite_react_shadcn_ts run test",
+    "test:coverage": "npm -w parking-backend run test:coverage && npm -w vite_react_shadcn_ts run test:coverage"
   },
   "devDependencies": {
     "concurrently": "^9.2.1"

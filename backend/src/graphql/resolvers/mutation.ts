@@ -862,21 +862,31 @@ export const Mutation = {
             updateData.total_spots = calculateTotalSpots(config);
         }
 
-        // Update the layout
-        const updatedLayout = await prismaClient.parking_layout.update({
-            where: { id },
-            data: updateData,
-        });
+        // Run the layout update and spot synchronization atomically. Sync also
+        // blocks the change (UnsafeSpotRemovalError) if it would delete spots
+        // that still have active or upcoming reservations, so nothing is
+        // partially applied.
+        const updatedLayout = await prismaClient.$transaction(async (tx: any) => {
+            const layout = await tx.parking_layout.update({
+                where: { id },
+                data: updateData,
+            });
 
-        // If config was updated, synchronize parking spots
-        if (config !== undefined) {
-            await syncParkingSpotsWithLayout(
-                prismaClient,
-                updatedLayout.id,
-                updatedLayout.tenant_id,
-                config
-            );
-        }
+            // Physical spots only exist for the active layout (spot numbers are
+            // unique per tenant, not per layout). Syncing an inactive layout
+            // would collide with the active layout's spots — its spots are
+            // (re)created when it is activated. Matches createLayout.
+            if (config !== undefined && existingLayout.is_active) {
+                await syncParkingSpotsWithLayout(
+                    tx,
+                    layout.id,
+                    layout.tenant_id,
+                    config
+                );
+            }
+
+            return layout;
+        });
 
         return updatedLayout;
     }, "You must be an admin to update layouts"),

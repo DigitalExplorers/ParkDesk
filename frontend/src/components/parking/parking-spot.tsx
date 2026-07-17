@@ -8,6 +8,8 @@ import {
   TooltipArrow,
 } from "@/components/ui/tooltip";
 import { format, formatDistance } from "date-fns";
+import { SpotCapability } from "@/types/layout";
+import { CAPABILITY_LABELS, CAPABILITY_SHORT } from "@/lib/double-aisle";
 
 
 export type SpotStatus = ParkingSpotStatusType;
@@ -20,6 +22,12 @@ interface ParkingSpotProps {
     startDatetime?: Date;
     endDatetime?: Date;
     onClick?: () => void;
+    /** Zone-aware display code (e.g. "A-01"). Falls back to the numeric id. */
+    displayCode?: string;
+    /** Display-only capabilities, shown separately from status. */
+    capabilities?: SpotCapability[];
+    /** Extra spatial context for the accessible label (e.g. "Zone B, right side"). */
+    contextLabel?: string;
 }
 
 const statusConfig = {
@@ -57,11 +65,33 @@ export const ParkingSpot = ({
     startDatetime,
     endDatetime,
     onClick,
+    displayCode,
+    capabilities,
+    contextLabel,
 }: ParkingSpotProps) => {
     const config = statusConfig[status];
     const Icon = config.icon;
 
     const hasReservationInfo = licensePlate || guestName || (startDatetime && endDatetime);
+    const label = displayCode ?? String(id);
+    const caps = capabilities ?? [];
+
+    // Status is communicated through text/icon in the aria-label, not colour
+    // alone, and capabilities are named separately from status.
+    const capText = caps.length
+        ? `, ${caps.map((c) => CAPABILITY_LABELS[c]).join(", ")}`
+        : "";
+    const guestText = guestName ? `, ${guestName}` : "";
+    const contextText = contextLabel ? `, ${contextLabel}` : "";
+    const ariaLabel = `Spot ${label}, ${config.label}${capText}${guestText}${contextText}`;
+
+    const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+        if (!onClick) return;
+        if (event.key === "Enter" || event.key === " ") {
+            event.preventDefault();
+            onClick();
+        }
+    };
 
     return (
         <TooltipProvider delayDuration={0}>
@@ -69,10 +99,27 @@ export const ParkingSpot = ({
                 <TooltipTrigger asChild>
                     <div
                         onClick={onClick}
-                        className={`parking-spot ${config.bg} w-16 h-20 flex flex-col items-center justify-center gap-1 text-foreground cursor-pointer transition-colors`}
+                        onKeyDown={handleKeyDown}
+                        role="button"
+                        tabIndex={0}
+                        aria-label={ariaLabel}
+                        className={`parking-spot ${config.bg} w-16 h-20 flex flex-col items-center justify-center gap-1 text-foreground cursor-pointer transition-colors relative focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2`}
                     >
-                        <span className="text-xl font-bold">{id}</span>
-                        <Icon className="w-4 h-4 opacity-80" />
+                        <span className="text-xl font-bold">{label}</span>
+                        <Icon className="w-4 h-4 opacity-80" aria-hidden="true" />
+                        {caps.length > 0 && (
+                            <span className="absolute top-0.5 right-0.5 flex gap-0.5" aria-hidden="true">
+                                {caps.map((c) => (
+                                    <span
+                                        key={c}
+                                        title={CAPABILITY_LABELS[c]}
+                                        className="text-[9px] leading-none font-semibold bg-background/80 text-foreground rounded px-0.5 py-[1px]"
+                                    >
+                                        {CAPABILITY_SHORT[c]}
+                                    </span>
+                                ))}
+                            </span>
+                        )}
                         {licensePlate && (
                             <span className="text-[10px] font-mono opacity-90 w-full px-1 truncate text-center block max-w-full">
                                 {licensePlate}

@@ -114,6 +114,8 @@ const Layouts = () => {
                 return "Grid";
             case "U_SHAPE":
                 return "U-Shape";
+            case "DOUBLE_AISLE":
+                return "Smart Double-Aisle";
             case "CUSTOM":
                 return "Custom";
             default:

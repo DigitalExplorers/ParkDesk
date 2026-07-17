@@ -32,6 +32,9 @@ jobs:
       - name: Lint frontend
         run: npm run lint
 
+      - name: Test (backend + frontend)
+        run: npm test
+
       - name: Build both apps
         run: npm run build
 

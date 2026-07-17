@@ -1,6 +1,6 @@
 import { useQuery, useMutation } from "@apollo/client/react";
 import { useState } from "react";
-import { ParkingGrid } from "@/components/parking/parking-grid";
+import { ParkingLayoutRenderer } from "@/components/parking/layouts/parking-layout-renderer";
 import { SpotLegend } from "@/components/parking/spot-legend";
 import { DashboardStats } from "@/components/parking/dashboard-stats";
 import { SpotDetailSheet } from "@/components/parking/spot-detail-sheet";
@@ -28,7 +28,7 @@ import {
     ParkingSpotStatus,
 } from "@/types/graphql-types";
 import { ParkingSpot, SpotStatus } from "@/types/parking";
-import type { LayoutConfig } from "@/types/layout";
+import type { ParkingLayoutConfig, LayoutType } from "@/types/layout";
 import { extractGraphQLError, getErrorTitle } from "@/lib/error-handler";
 import { PARKING_SPOT_STATUS, DEFAULT_PARKING_RATE } from "@/utils/constants";
 
@@ -78,7 +78,7 @@ const Dashboard = () => {
     const {
         data: layoutData,
         loading: layoutLoading,
-    } = useQuery<{ activeLayout: { config: LayoutConfig } }>(GET_ACTIVE_LAYOUT, {
+    } = useQuery<{ activeLayout: { layout_type: LayoutType; config: ParkingLayoutConfig } }>(GET_ACTIVE_LAYOUT, {
         variables: { tenant_id: tenantId },
         skip: !tenantId,
     });
@@ -388,10 +388,11 @@ const Dashboard = () => {
                             </div>
 
                             <div className="bg-card rounded-xl p-6 shadow-card max-h-[70vh] overflow-auto">
-                                <ParkingGrid
+                                <ParkingLayoutRenderer
                                     spots={spots}
                                     onSpotClick={handleSpotClick}
-                                    layoutConfig={layoutData?.activeLayout?.config}
+                                    layoutType={layoutData?.activeLayout?.layout_type}
+                                    config={layoutData?.activeLayout?.config}
                                 />
                             </div>
                         </div>

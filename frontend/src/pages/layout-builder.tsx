@@ -1,6 +1,9 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useMutation, useQuery } from "@apollo/client/react";
 import { MainLayout } from "@/components/layout/main-layout";
+import { ParkingLayoutRenderer } from "@/components/parking/layouts/parking-layout-renderer";
+import { ParkingSpot } from "@/types/parking";
+import { PARKING_SPOT_STATUS } from "@/utils/constants";
 import {
     Card,
     CardContent,
@@ -16,10 +19,66 @@ import { useAuth } from "@/hooks/use-auth";
 import { useNavigate } from "react-router-dom";
 import { CREATE_LAYOUT } from "@/graphql/mutations";
 import { GET_LAYOUT_PRESETS } from "@/graphql/queries";
-import { LayoutPreset, LayoutType } from "@/types/layout";
+import { LayoutPreset } from "@/types/layout";
 import { ParkingLayoutEngine } from "@/lib/layout-engine";
+import {
+    isDoubleAisleConfig,
+    getConfigTotalSpots,
+    getDoubleAisleSummary,
+    CAPABILITY_LABELS,
+} from "@/lib/double-aisle";
 import { extractGraphQLError, getErrorTitle } from "@/lib/error-handler";
 import { Loader2, ArrowLeft, Check } from "lucide-react";
+
+/** Type-aware preview of a preset's structure for the builder cards. */
+const PresetPreview = ({ preset }: { preset: LayoutPreset }) => {
+    if (isDoubleAisleConfig(preset.config)) {
+        const summary = getDoubleAisleSummary(preset.config);
+        return (
+            <div className="space-y-1.5 text-sm">
+                <PreviewRow label="Zones" value={String(summary.zoneCount)} />
+                <PreviewRow label="Driving aisles" value={String(summary.aisleCount)} />
+                <PreviewRow label="Entries / Exits" value={`${summary.entryCount} / ${summary.exitCount}`} />
+                {summary.capabilities.length > 0 && (
+                    <div className="pt-2 border-t">
+                        <p className="text-xs text-muted-foreground mb-1">Capabilities</p>
+                        {summary.capabilities.map((c) => (
+                            <PreviewRow
+                                key={c.capability}
+                                label={CAPABILITY_LABELS[c.capability]}
+                                value={`${c.count} spots`}
+                            />
+                        ))}
+                    </div>
+                )}
+            </div>
+        );
+    }
+
+    return (
+        <div className="space-y-2 text-sm">
+            {preset.config.sections.map((section) => (
+                <PreviewRow key={section.name} label={section.label} value={`${section.spots} spots`} />
+            ))}
+        </div>
+    );
+};
+
+const PreviewRow = ({ label, value }: { label: string; value: string }) => (
+    <div className="flex justify-between">
+        <span className="text-muted-foreground">{label}</span>
+        <span className="font-medium">{value}</span>
+    </div>
+);
+
+/** Synthetic all-available spots so the preview shows the layout's real shape. */
+function buildPreviewSpots(total: number): ParkingSpot[] {
+    return Array.from({ length: total }, (_, i) => ({
+        id: `preview-${i + 1}`,
+        spotNumber: i + 1,
+        status: PARKING_SPOT_STATUS.AVAILABLE,
+    }));
+}
 
 const LayoutBuilder = () => {
     const { toast } = useToast();
@@ -37,6 +96,14 @@ const LayoutBuilder = () => {
     const [createLayout, { loading: creating }] = useMutation(CREATE_LAYOUT);
 
     const presets = presetsData?.layoutPresets || ParkingLayoutEngine.getPresetTemplates();
+
+    const previewSpots = useMemo(
+        () =>
+            selectedPreset
+                ? buildPreviewSpots(getConfigTotalSpots(selectedPreset.config))
+                : [],
+        [selectedPreset]
+    );
 
     const handleSelectPreset = (preset: LayoutPreset) => {
         setSelectedPreset(preset);
@@ -118,10 +185,7 @@ const LayoutBuilder = () => {
                     </h2>
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                         {presets.map((preset) => {
-                            const totalSpots =
-                                ParkingLayoutEngine.calculateTotalSpots(
-                                    preset.config
-                                );
+                            const totalSpots = getConfigTotalSpots(preset.config);
                             const isSelected =
                                 selectedPreset?.layout_type ===
                                 preset.layout_type;
@@ -152,24 +216,7 @@ const LayoutBuilder = () => {
                                         </div>
                                     </CardHeader>
                                     <CardContent>
-                                        <div className="space-y-2 text-sm">
-                                            {preset.config.sections.map(
-                                                (section) => (
-                                                    <div
-                                                        key={section.name}
-                                                        className="flex justify-between"
-                                                    >
-                                                        <span className="text-muted-foreground">
-                                                            {section.label}
-                                                        </span>
-                                                        <span className="font-medium">
-                                                            {section.spots}{" "}
-                                                            spots
-                                                        </span>
-                                                    </div>
-                                                )
-                                            )}
-                                        </div>
+                                        <PresetPreview preset={preset} />
                                     </CardContent>
                                 </Card>
                             );
@@ -177,11 +224,33 @@ const LayoutBuilder = () => {
                     </div>
                 </div>
 
-                {/* Step 2: Name Layout */}
+                {/* Step 2: Preview */}
+                {selectedPreset && (
+                    <div className="space-y-4">
+                        <h2 className="text-xl font-semibold">Step 2: Preview</h2>
+                        <Card>
+                            <CardContent className="pt-6">
+                                <div
+                                    className="pointer-events-none"
+                                    aria-label={`Preview of ${selectedPreset.name}`}
+                                >
+                                    <ParkingLayoutRenderer
+                                        spots={previewSpots}
+                                        onSpotClick={() => undefined}
+                                        layoutType={selectedPreset.layout_type}
+                                        config={selectedPreset.config}
+                                    />
+                                </div>
+                            </CardContent>
+                        </Card>
+                    </div>
+                )}
+
+                {/* Step 3: Name Layout */}
                 {selectedPreset && (
                     <div className="space-y-4">
                         <h2 className="text-xl font-semibold">
-                            Step 2: Name Your Layout
+                            Step 3: Name Your Layout
                         </h2>
                         <Card>
                             <CardContent className="pt-6 space-y-4">
