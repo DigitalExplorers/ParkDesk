@@ -1,0 +1,45 @@
+schemaVersion: "1.0"
+
+project:
+  name: "pending-project"
+  description: "Pending. Needs owner confirmation."
+  type: "unknown"
+  lifecycle: "internal-pilot"
+  mode: "existing"
+  status: "draft"
+
+ownership:
+  productOwner: "pending"
+  technicalOwner: "pending"
+  team: "pending"
+
+detected:
+  packageManager: "npm"
+  technologies: ["Vite"]
+  evidence: ["package.json", "package-lock.json"]
+
+commands:
+  dev: "npm dev"
+  start: "npm start"
+  test: "npm test"
+  lint: "npm lint"
+  build: "npm build"
+  typecheck: "npm typecheck"
+
+agentSetup:
+  profile: "claude"
+  claude: true
+  codex: false
+  portableSkills: false
+
+sdlc:
+  postChangeQualityGateRequired: true
+  automationEnabled: true
+  finalReportMarker: "Post-change SDLC Quality Gate"
+
+documents:
+  root: "project-docs"
+  pdr: "project-docs/pdr/PDR.md"
+  adr: "project-docs/adr"
+  architecture: "project-docs/architecture"
+  onboarding: "project-docs/onboarding/developer-onboarding.md"

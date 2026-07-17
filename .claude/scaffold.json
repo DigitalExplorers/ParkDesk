@@ -1,0 +1,10 @@
+{
+  "generator": "ac-start-project",
+  "version": "2.0.0",
+  "tier": "T2",
+  "stack": "javascript",
+  "test_command": "npm test",
+  "business_logic_paths": [
+    "frontend/src/components/auth/**"
+  ]
+}

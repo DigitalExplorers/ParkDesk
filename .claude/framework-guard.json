@@ -1,0 +1,4 @@
+{
+  "unit": "vitest",
+  "mocking": "vi.mock"
+}
