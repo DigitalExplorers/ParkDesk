@@ -1,6 +1,6 @@
 import { ApolloClient, InMemoryCache, HttpLink, ApolloLink, from } from '@apollo/client';
 import { ErrorLink } from '@apollo/client/link/error';
-import type { GraphQLError } from "graphql";
+import { CombinedGraphQLErrors } from '@apollo/client/errors';
 
 const httpLink = new HttpLink({
   uri: import.meta.env.VITE_GRAPHQL_ENDPOINT || 'http://localhost:4000/graphql',
@@ -21,20 +21,16 @@ const authLink = new ApolloLink((operation, forward) => {
   return forward(operation);
 });
 
-// Error handling middleware
-type ErrorPayload = {
-  graphQLErrors?: ReadonlyArray<GraphQLError>;
-  networkError?: unknown;
-};
-
-const errorLink = new ErrorLink(({ graphQLErrors, networkError }: ErrorPayload) => {
-  if (graphQLErrors) {
-    graphQLErrors.forEach(({ message, extensions }) => {
+// Error handling middleware (Apollo Client v4: the handler receives a single
+// `error`; GraphQL errors are surfaced as a CombinedGraphQLErrors instance).
+const errorLink = new ErrorLink(({ error }) => {
+  if (CombinedGraphQLErrors.is(error)) {
+    error.errors.forEach(({ message, extensions }) => {
       const ext = (extensions ?? {}) as { code?: string; http?: { status?: number } };
       const code = ext.code || 'UNKNOWN';
       const status = ext.http?.status || 500;
       console.error(`[GraphQL ${code}] (${status}):`, message);
-      
+
       // Handle authentication errors
       if (ext.code === 'UNAUTHORIZED' || message.includes('Unauthorized')) {
         // Clear auth data and redirect to login
@@ -43,10 +39,8 @@ const errorLink = new ErrorLink(({ graphQLErrors, networkError }: ErrorPayload) 
         window.location.href = '/login';
       }
     });
-  }
-
-  if (networkError) {
-    console.error(`[Network error]:`, networkError);
+  } else {
+    console.error(`[Network error]:`, error);
   }
 });
 

@@ -53,13 +53,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     const signIn = async (username: string, password: string) => {
         try {
-            const { data, errors } = await loginMutation({
+            // mutate errorPolicy is 'none' (see graphql-client), so GraphQL
+            // errors are thrown and handled by the catch below — the result
+            // itself only carries data.
+            const { data } = await loginMutation({
                 variables: { username, password },
             });
-
-            if (errors && errors.length > 0) {
-                return { error: new Error(errors[0].message) };
-            }
 
             if (data?.login) {
                 const { token, user: loggedInUser } = data.login;

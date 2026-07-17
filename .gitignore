@@ -6,6 +6,12 @@ dist
 out
 .turbo
 
+# test coverage
+coverage
+
+# local agent audit log (written by .claude/hooks/audit.py)
+.claude/audit.jsonl
+
 # env files (never commit secrets)
 .env
 .env.*

@@ -204,8 +204,8 @@ const Dashboard = () => {
             vehicleModel: spot.reservation.vehicleModel,
             vehicleColor: spot.reservation.vehicleColor,
             licensePlate: spot.reservation.licensePlate,
-            startDatetime: spot.reservation.startDatetime,
-            endDatetime: spot.reservation.endDatetime,
+            startDatetime: new Date(spot.reservation.startDatetime).toISOString(),
+            endDatetime: new Date(spot.reservation.endDatetime).toISOString(),
             spotId: spot.id,
             billingMode: spot.reservation.billingMode || 'DAILY',
         });

@@ -18,13 +18,19 @@
     "dev:frontend": "npm -w vite_react_shadcn_ts run dev",
     "build": "npm -w parking-backend run build && npm -w vite_react_shadcn_ts run build",
     "start": "npm -w parking-backend run start",
-    "typecheck": "npm -w parking-backend run typecheck",
-    "lint": "npm -w vite_react_shadcn_ts run lint"
+    "typecheck": "npm -w parking-backend run typecheck && npm -w vite_react_shadcn_ts run typecheck",
+    "lint": "npm -w vite_react_shadcn_ts run lint",
+    "test": "npm -w vite_react_shadcn_ts run test",
+    "test:coverage": "npm -w vite_react_shadcn_ts run test:coverage"
   },
   "devDependencies": {
     "concurrently": "^9.2.1"
   },
   "dependencies": {
-    "20": "^3.1.9"
+    "20": "^1.0.0",
+    "@vitest/coverage-v8": "4.1.10",
+    "jspdf": "4.2.1",
+    "vite": "8.1.5",
+    "vitest": "4.1.10"
   }
 }
